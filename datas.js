@@ -8,6 +8,11 @@ window.BANCAS={enem:'Enem',fuvest:'Fuvest',vunesp:'Vunesp',unicamp:'Unicamp'};
 
 // Taxa de inscrição cheia deste ciclo, em reais: [valor, observação, fonte que ainda não está em "fontes"]. Onde muda por curso, é a de Medicina.
 window.TAXAS={enem:[85],sisu:[0,'usa a nota do Enem'],enemusp:[50],enemunicamp:[50],provao:[0],usp:[228,'',['Taxa, Quero Bolsa','https://querobolsa.com.br/revista/qual-e-o-valor-da-inscricao-da-fuvest-2027']],unicamp:[230],unesp:[225],unifesp:[162],famerp:[194],famema:[210],ita:[195,'',['Taxa, Blog do Vestibular','https://www.blogdovestibular.com/vestibular/vestibular-ita-2027-veja-como-se-inscrever.html']],fatec:[90],einstein:[270,'Medicina; os outros cursos, R$ 181',['Taxa, Vestibulando Web','https://www.vestibulandoweb.com.br/vestibular/vestibular-albert-einstein-2027-abre-696-vagas-veja-datas-e-provas/']],sirio:[250,'Medicina; os outros cursos, R$ 150'],santacasa:[350,'R$ 120 para quem concorre à bolsa filantrópica'],fmabc:[430],fmj:[370],puccamp:[370,'Medicina; era R$ 296 para quem se inscreveu até 08/09'],saocamilo:[380],uscs:[315],facisb:[398],pucsp:[280],mackenzie:[200,'era R$ 100 para quem se inscreveu até 03/11',['Edital do vestibular 2027','https://www.mackenzie.br/fileadmin/ARQUIVOS/Public/5-graduacao/upm-higienopolis/Vestibular_27-1/IN_RE_091_2026_Edital_Processo_Seletivo_Vestibular_2027_1__sem_-_Higien%C3%B3polis_SCA_Assinada.pdf']],fgv:[275,'R$ 135 em algumas escolas, para quem usa o Enem'],insper:[380]};
+// Confiança de cada data: [faculdade, nível, nome da data ou vazio para todas]. Quem não aparece aqui foi conferido em documento da faculdade ou da banca.
+// previsao = o próprio edital chama de prevista; confirmar = só achei em portal ou notícia.
+window.CONFERIDO='25/12/2026';
+window.CONFIANCA=[['provao','previsao',/^\dª chamada$/],['provao','confirmar',/Fatec/],['enemunicamp','confirmar'],['einstein','confirmar'],['fmabc','confirmar'],['insper','confirmar'],['unifesp','confirmar',/senção/],['ita','confirmar',/^Isenção$/],['sirio','confirmar',/^Locais de prova$/]];
+window.TAXA_CONFIRMAR=['einstein','fmabc','insper','enemunicamp'];
 // Só servem para quem também fez o Enem.
 window.PEDE_ENEM=['sisu','enemusp','enemunicamp','unifesp'];
 
@@ -72,7 +77,7 @@ window.DATAS=[
  ['usp','matricula','2027-01-28','2027-02-02','Pré-matrícula','Das 8h de 28/01 às 12h de 02/02'],
 
  ['unicamp','isencao','2026-05-11','2026-06-26','Isenção','Prazo prorrogado duas vezes'],
- ['unicamp','isencao','2026-07-31','','Resultado da isenção'],
+ ['unicamp','isencao','2026-07-30','','Resultado da isenção'],
  ['unicamp','inscricao','2026-08-03','2026-09-08','Inscrição','Prazo prorrogado; o original era 31/08'],
  ['unicamp','lista','2026-10-05','','Locais da 1ª fase'],
  ['unicamp','prova','2026-10-18','','1ª fase'],
@@ -176,10 +181,10 @@ window.DATAS=[
 
  ['enemunicamp','inscricao','2026-10-01','2026-10-20','Inscrição','Taxa de R$ 50, com pagamento até 21/10'],
  ['enemunicamp','resultado','2027-01-25','','1ª chamada'],
- ['enemunicamp','matricula','2027-01-26','2027-01-27','Matrícula'],
+ ['enemunicamp','matricula','2027-01-26','2027-01-27','Matrícula','Um portal fala em 25/01, até as 15h. Entre no site da Comvest já no dia 25'],
 
  ['ita','isencao','2026-04-14','2026-05-20','Isenção'],
- ['ita','isencao','2026-05-27','','Resultado da isenção'],
+ ['ita','isencao','2026-05-22','','Resultado da isenção','A partir deste dia'],
  ['ita','inscricao','2026-06-02','2026-07-12','Inscrição','Pagamento até 14/07'],
  ['ita','prova','2026-09-27','','1ª fase'],
  ['ita','lista','2026-10-14','','Convocados para a 2ª fase'],
@@ -198,6 +203,7 @@ window.DATAS=[
  ['saocamilo','lista','2026-11-19','','Locais de prova'],
  ['saocamilo','prova','2026-11-28','','Prova única','Das 14h às 19h'],
  ['saocamilo','resultado','2027-01-04','','1ª chamada','A partir das 16h'],
+ ['saocamilo','lista','2027-01-05','2027-01-07','Interesse nas vagas que sobrarem','No site da Vunesp, das 10h de 05/01 às 18h de 07/01'],
  ['saocamilo','matricula','2027-01-05','2027-01-07','Matrícula','On-line; documentos até 08/01'],
 
  ['uscs','inscricao','2026-09-09','2026-10-22','Inscrição'],
@@ -302,3 +308,9 @@ chamadas('einstein','Matrícula',[[2,'2027-01-04','2027-01-04','2027-01-05'],[3,
 chamadas('santacasa','Matrícula',[[2,'2026-11-06','2026-11-11','2026-11-12'],[3,'2026-11-13','2026-11-18','2026-11-19'],[4,'2026-11-25','2026-12-02','2026-12-03'],[5,'2026-12-04','2026-12-09','2026-12-10'],[6,'2027-01-26','2027-01-28'],[7,'2027-02-02','2027-02-04'],[8,'2027-02-12','2027-02-16'],[9,'2027-02-18','2027-02-23'],[10,'2027-02-24','2027-02-26','','Declaração de interesse presencial em 25/02']]);
 chamadas('fmabc','Matrícula',[[2,'2027-01-08','2027-01-11'],[3,'2027-01-13','2027-01-14'],[4,'2027-01-18','2027-01-19'],[5,'2027-01-21','2027-01-22'],[6,'2027-01-25','2027-01-26'],[7,'2027-01-28','2027-01-29'],[8,'2027-02-02','2027-02-03'],[9,'2027-02-12','2027-02-15'],[10,'2027-02-17','2027-02-18'],[11,'2027-02-22','2027-02-23'],[12,'2027-02-25','2027-02-26'],[13,'2027-03-08','2027-03-09'],[14,'2027-03-11','2027-03-12'],[15,'2027-03-22','2027-03-23'],[16,'2027-03-25','2027-03-29'],[17,'2027-03-31','2027-04-01'],[18,'2027-04-05','2027-04-06'],[19,'2027-04-13','2027-04-14'],[20,'2027-04-16','2027-04-19'],[21,'2027-04-22','2027-04-23'],[22,'2027-04-27','2027-04-28']]);
 chamadas('fmj','Matrícula',[[2,'2027-01-11','2027-01-12','2027-01-13','O edital escreve 11/01/2026; pelo contexto, é 2027'],[3,'2027-01-14','2027-01-15','2027-01-18']]);
+DATAS.push(['sirio','matricula','2027-01-12','2027-01-14','Matrícula da 2ª chamada','',1],
+ ['unicamp','lista','2027-02-16','2027-02-17','Declarar interesse nas próximas chamadas','Das 9h de 16/02 às 17h de 17/02',1],['unicamp','lista','2027-03-09','','Interesse na lista de espera','',1],
+ ['provao','matricula','2027-02-26','2027-03-03','Efetivação da matrícula na USP','Para as chamadas regulares',1],['provao','matricula','2027-03-30','2027-04-01','Efetivação da matrícula na USP, lista de espera','',1],
+ ['mackenzie','lista','2027-01-15','2027-01-25','Troca de curso, turno ou campus','Para as vagas que sobrarem',1]);
+// Documentos oficiais achados na conferência.
+Object.entries({enemunicamp:['Edital oficial do Enem-Unicamp 2027 (confira aqui), Comvest','https://www.comvest.unicamp.br/wp-content/uploads/2026/09/Edital-Enem-Unicamp-2027.pdf'],sirio:['Edital de Medicina, Sírio-Libanês','https://www.faculdadesiriolibanes.org.br/fsl/sfsites/c/cms/delivery/media/MCNAOG3R7OKBBHXHEVEQDOLA4HWU'],ita:['Edital 2027, ITA','https://www.vestibular.ita.br/instrucoes/edital_2027.pdf'],facisb:['Edital, FACISB','https://facisb.edu.br/documentos/17870521776a844091b0d8b.pdf'],provao:['Edital do Provão Paulista 2026','https://stcdndev.blob.core.windows.net/lib/SEED2602/Edital-n-10---Provo-Paulista-2026-d8543432b23b459c88a1a77a19a6b83d.pdf'],sisu:['Inscrições do Sisu 2027, Governo Federal','https://www.gov.br/secom/pt-br/acompanhe-a-secom/noticias/2026/12/inscricoes-do-sisu-2027-comecam-dia-19-de-janeiro'],enemusp:['Resolução do Enem USP 2027, Fuvest','https://www.fuvest.br/wp-content/uploads/enem2027-resolucao.pdf'],unicamp:['Manual do Ingresso 2027, Comvest','https://elitecampinas.com.br/wp-content/uploads/2026/08/VU2027-Manual-do-Ingresso1.pdf']}).forEach(([k,f])=>INSTITUICOES.find(i=>i.id===k).fontes.unshift(f));

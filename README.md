@@ -4,7 +4,7 @@ Site que reúne, num lugar só, as datas de 26 vestibulares e processos seletivo
 
 **Abrir:** https://miojofrio13.github.io/calendario-dos-vestibulares/
 
-> Este site não é oficial. Parte das datas veio de portais de notícias e cursinhos, e os editais podem mudar. Confirme no site da instituição antes de pagar taxa, viajar ou se matricular.
+> Este site não é oficial. A maioria das datas (330 de 410, na conferência de 25/12/2026) está em documento da faculdade ou da banca. As futuras que ainda não têm essa confirmação levam o selo "Previsão" ou "A confirmar". Os editais podem mudar. Confirme no site da instituição antes de pagar taxa, viajar ou se matricular.
 
 ## O que dá para fazer
 
@@ -13,7 +13,7 @@ Site que reúne, num lugar só, as datas de 26 vestibulares e processos seletivo
 - **Ano inteiro** e **Mês a mês:** ver o calendário completo, com filtro por banca (Enem, Fuvest, Vunesp e Unicamp), faculdade e tipo de data.
 - **Faculdades:** abrir as datas de cada uma e as fontes usadas.
 - **Fluxo:** seguir o caminho da prova até a matrícula, com perguntas de sim ou não.
-- **Meus vestibulares:** marcar os que você vai prestar, somar as taxas e ver choques de datas.
+- **Meus vestibulares:** marcar os que você vai prestar, somar as taxas, ver choques de datas e baixar um arquivo para o Google Agenda.
 
 As marcações ficam salvas só no navegador de quem usa.
 
