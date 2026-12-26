@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendário dos vestibulares</title>
+<meta name="claude:search" content="Calendário dos vestibulares paulistas, com foco em Medicina, e do Enem, ciclo de ingresso em 2027. Mostra isenção de taxa, inscrição, provas, resultado da primeira chamada e matrícula, numa aba Comece aqui para quem nunca prestou vestibular (como funciona, jeitos de entrar, lista sob medida, o que fazer em cada mês e glossário), numa tela Agora com inscrições, provas, resultados e matrículas que vêm a seguir, num fluxo da banca à matrícula com o fluxograma de decisão de cada vestibular, no ano inteiro, mês a mês ou por faculdade. Mostra o logo de cada vestibular. Em “Meus vestibulares”, a pessoa marca o que vai prestar, vê uma linha para cada um, da inscrição à matrícula, com o próximo passo em destaque, inclui datas suas e baixa um arquivo para o Google Agenda. A pessoa filtra por banca (Enem, Fuvest, Vunesp, Unicamp), por faculdade e por tipo de data e vê o que vem a seguir. Cada evento é um cartão com a cor e o logo do vestibular, e um canhoto com o símbolo do tipo de data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400..800&display=swap">
+<style>
+/* A página fica neutra: quem traz cor são os vestibulares (logos.js). O dourado marca só o dia de hoje. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eceeef,#101214);--card:light-dark(#fff,#1b1f23);--ink:light-dark(#1d2227,#f0f2f3);--mute:light-dark(#535b63,#b3bac1);
+--line:light-dark(#d3d7da,#363c42);--soft:light-dark(#f5f6f7,#252a2f);--link:light-dark(#1f5f9e,#9cc7f3);--forte:light-dark(#1d2227,#f0f2f3);--noforte:light-dark(#fff,#15181b);--hoje:#e0a030;
+--borda:light-dark(#0000002e,#ffffff38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}a{color:var(--link)}
+:focus-visible{outline:3px solid var(--hoje);outline-offset:2px}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{width:min(100% - 32px,1200px);margin:auto}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:32px;padding:28px 0;align-items:center}
+h1{font-size:clamp(32px,4.4vw,46px)}
+header p{margin:10px 0 0;color:var(--mute);max-width:44ch}
+#proximas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#proximas li{display:grid}
+#proximas .bilhete{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;border-radius:12px}
+#proximas .frente{padding:12px 14px 14px;gap:8px;align-content:start}
+#proximas .frente img{height:38px;max-width:128px}
+#proximas b{font:750 27px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em}#proximas b small{font-size:16px;font-weight:650}
+#proximas .oque{font-size:15px;font-weight:650;line-height:1.3}
+#proximas .canhoto{border-left:0;border-top:2px dashed var(--f);grid-auto-flow:column;justify-content:start;gap:7px;padding:8px 14px;font-size:14px;font-weight:750}
+#proximas .vazio{color:var(--mute);grid-column:1/-1}
+.barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0 12px}
+.seg{display:inline-flex;gap:3px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.seg button{border:0;background:none;border-radius:8px;min-height:44px;padding:0 16px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--forte);color:var(--noforte)}
+.filtros{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:12px}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:44px;border:1.5px solid var(--line);background:none;border-radius:99px;padding:0 14px;font-size:15px;font-weight:650;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{border-color:var(--link)}
+.chip[aria-pressed=true]{background:var(--forte);border-color:var(--forte);color:var(--noforte)}
+.mais{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:15px;cursor:pointer}
+.mais input{width:20px;height:20px;accent-color:#1d4f86}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+summary::before{content:'▸';color:var(--link)}details[open] summary::before{content:'▾'}summary span{margin-right:auto}
+summary small{font-weight:500;color:var(--mute);font-size:14px}
+.filtros details .linha{padding-top:6px}
+main{padding-bottom:40px}
+.topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:26px 0 14px}
+.topo h2{font-size:32px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav button,.hoje{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:44px;font-weight:700;padding:0 14px}
+.aviso{background:var(--soft);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+/* o cartão do vestibular: frente com o logo, canhoto com o símbolo do tipo de data */
+.bilhete{display:grid;grid-template-columns:minmax(0,1fr) auto;border:0;padding:0;text-align:left;border-radius:8px;overflow:hidden;background:var(--f);color:var(--t);box-shadow:0 0 0 1px var(--borda)}
+.frente{display:grid;gap:4px;justify-items:start}
+.frente img,.placa img,.marca img{display:block;object-fit:contain;object-position:left center}
+.sigla{font-weight:750;line-height:1.15}.jun{display:flex;align-items:center;gap:7px;max-width:100%}
+.canhoto{display:grid;place-items:center;background:var(--d);color:var(--td);border-left:2px dashed var(--f)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.marca{border:0;background:var(--f);color:var(--t);box-shadow:0 0 0 1px var(--borda);border-radius:10px;min-height:48px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:750;font-size:15px}
+.marca img{height:30px;max-width:112px}
+.marca:hover{box-shadow:0 0 0 1px var(--borda),0 0 0 3px var(--d)}
+.marca[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--link)}
+.marca[aria-pressed=true]::after{content:"✓";font-weight:800}
+.tem .marca[aria-pressed=false]{opacity:.5}.tem .marca[aria-pressed=false]:hover{opacity:1}
+#bancas .marca{min-height:60px;min-width:132px;justify-content:center;font-size:17px}#bancas .marca img{height:38px;max-width:130px}
+#insts,#bancas{gap:10px}
+.rot{font-weight:700;margin:0;flex:0 0 100%}
+/* ano */
+.ano{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:16px}
+.mm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.mm h3 button{border:0;background:none;padding:0 4px;min-height:40px;width:100%;text-align:left;font-size:19px;font-weight:750;display:flex;justify-content:space-between;align-items:center}
+.mm h3 button:hover{color:var(--link)}.mm h3 small{font:500 14px "Public Sans",system-ui;letter-spacing:0;color:var(--mute)}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.dias>span,.dias>button{min-height:34px;font-size:14px;border-radius:8px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.dias .sem{color:var(--mute);font-size:13px;min-height:24px}
+.dias>button{border:0;background:var(--c);color:#fff;font-weight:750;position:relative;padding:0;overflow:hidden;box-shadow:inset 0 0 0 1px var(--borda)}
+.dias>button.varios{padding-bottom:9px}.dias .fx{position:absolute;inset:auto 0 0;height:10px;display:flex;border-top:1.5px solid var(--card)}.fx i{flex:1;background:var(--c)}.fx i+i{border-left:1.5px solid var(--card)}
+.dias>button:hover{outline:2px solid var(--link);outline-offset:1px}
+.dias .eh{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--hoje);font-weight:800}
+/* mês */
+.mes{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.grade{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.grade .sem{padding:10px;font-size:14px;font-weight:700;color:var(--mute);border-bottom:1px solid var(--line)}
+.dia{min-height:108px;padding:6px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:0}
+.dia:nth-child(7n){border-right:0}button.dia:hover{background:var(--soft)}
+.dia .n{font-weight:700;font-size:15px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.dia.eh .n{background:var(--hoje);color:#1b1204}.dia.fds{background:color-mix(in srgb,var(--bg) 45%,transparent)}
+.ev{border-radius:6px;font-size:13px;font-weight:650;line-height:1.2;width:100%}
+.ev .frente{padding:6px 3px 6px 6px;gap:5px}.ev .frente img{height:22px;max-width:74px}.ev .jun{gap:3px}.ev .sigla{font-size:12.5px;letter-spacing:-.01em}
+.ev .canhoto{width:19px;border-left-width:1.5px}.ev .ic{width:14px;height:14px}
+.ainda{font-size:13px;color:var(--mute);font-weight:650}
+.lista{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+@media(min-width:1001px){.mes{align-items:stretch}.mes .lista{height:0;min-height:100%;overflow-y:auto}}
+.lista h3{font-size:20px;margin-bottom:6px}.lista h3+p{margin:0;color:var(--mute)}
+.item{display:grid;grid-template-columns:104px minmax(0,1fr);margin-top:10px;border-radius:10px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--borda)}
+.placa{background:var(--f);color:var(--t);padding:10px;display:grid;gap:8px;align-content:space-between;justify-items:start;border-right:5px solid var(--d)}
+.placa img{height:30px;max-width:79px}.placa .sigla{font-size:14px}.placa .jun{display:grid;gap:4px}
+.placa time{font:750 20px/1 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.txt{padding:10px 12px}.txt strong{display:block;line-height:1.3}.txt p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+.solo{grid-template-columns:78px minmax(0,1fr)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:650;margin-top:2px}.tag .ic{width:16px;height:16px}
+.passou .txt strong{color:var(--mute)}
+/* faculdades */
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+thead th{color:var(--mute);font-size:14px}th .ic{display:inline-block;vertical-align:-4px;margin-right:6px}
+tbody tr:last-child td{border-bottom:0}
+td.inst{background:var(--f);color:var(--t);border-right:6px solid var(--d);border-bottom-color:var(--card);width:190px;padding:0}
+td button{border:0;background:none;padding:12px 14px;text-align:left;font-weight:750;width:100%;display:grid;gap:5px;justify-items:start}td button img{height:40px;max-width:142px;object-fit:contain;object-position:left center}td button:hover .sigla,td button:hover small{text-decoration:underline}td.inst small{color:inherit}
+td small{display:block;color:var(--mute);font-size:13px}.foi{color:var(--mute)}.vem{font-weight:750}.agora{display:block;width:fit-content;margin-top:4px;background:#1d4f86;color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+/* meus vestibulares: uma linha por vestibular, da inscrição à matrícula */
+.opcoes{display:flex;flex-wrap:wrap;gap:0 20px}
+.escolha{display:block;margin-bottom:16px;padding-block:6px}.escolha .linha{gap:10px;padding:6px 0 10px}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}.acoes button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;font-weight:700;padding:0 14px}.acoes button:hover{border-color:var(--link)}
+.trilhas{display:grid;gap:12px}
+.trilha{display:grid;grid-template-columns:176px minmax(0,1fr);background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.dono{border:0;background:var(--f);color:var(--t);border-right:6px solid var(--d);padding:14px 16px;text-align:left;display:grid;gap:6px;align-content:center;justify-items:start;font-size:16px}
+.dono img{display:block;height:42px;max-width:136px;object-fit:contain;object-position:left center}.dono small{font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.dono .jun{flex-wrap:wrap}
+.corpo{padding:16px 18px 14px}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.passos li{position:relative;padding-right:14px;color:var(--mute);font-size:14px;line-height:1.35}
+.passos li:not(:last-child)::before{content:"";position:absolute;left:34px;right:0;top:16px;height:2px;background:var(--line)}
+.passos li.foi-se:not(:last-child)::before{background:var(--mute)}
+.no{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--card);margin-bottom:8px}
+.foi-se .no{border-color:var(--mute);background:var(--mute);color:var(--card)}.proximo .no{background:var(--p);color:var(--tp);border-color:var(--p);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--borda)}
+.passos b{display:block;font-size:14px;font-weight:650}.passos time{display:block;font:750 18px/1.25 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.vai,.proximo{color:var(--ink)!important}.passos .falta{display:block;font-weight:700}
+.fiz{display:flex;width:fit-content;align-items:center;gap:7px;min-height:36px;font-weight:650;cursor:pointer;color:var(--ink)}.fiz input{width:20px;height:20px;margin:0;accent-color:#1d4f86}
+.obs{margin:12px 0 0;padding-left:12px;border-left:4px solid var(--hoje);font-size:14px}
+.minhas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px}.minhas b{display:block;font:750 18px/1.25 "Bricolage Grotesque",system-ui,sans-serif}
+.apaga{border:0;background:none;text-decoration:underline;color:var(--link);padding:0;min-height:32px;font-size:14px}
+.nota{color:var(--mute)}
+.nova{display:grid;gap:12px;margin-top:12px}.nova label{display:grid;gap:4px;font-weight:650}
+.nova input{font:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);color:inherit;padding:0 12px;width:100%}
+.botao{border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:700;background:var(--forte);color:var(--noforte)}
+/* agora e fluxo dispensam os cartões do alto e deixam os filtros embaixo */
+.v-limpa #proximas{display:none}.v-limpa header .wrap{grid-template-columns:minmax(0,1fr);padding:22px 0}.v-limpa header p{max-width:none}
+.v-limpa #filtros{padding:10px 16px;margin-bottom:16px}.v-limpa #filtros details{border:0;padding-top:0}@media(min-width:900px){.v-limpa #filtros #bancas .rot{flex-basis:auto;margin:0 4px 0 0}.v-limpa #filtros{grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:center}.v-limpa #filtros:has(details[open]){grid-template-columns:minmax(0,1fr)}}.v-limpa main{padding-bottom:18px}
+.palco{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px 16px}
+.chapa{position:absolute;border:0;padding:0 7px;border-radius:6px;background:var(--f);color:var(--t);box-shadow:0 0 0 1px var(--borda);display:flex;align-items:center;gap:5px;font-size:12px;font-weight:750;overflow:hidden;white-space:nowrap}
+.chapa img{display:block;height:70%;max-width:88px;object-fit:contain;object-position:left}.chapa .jun{height:100%;gap:5px}.chapa:hover{box-shadow:0 0 0 1px var(--borda),0 0 0 3px var(--p)}
+.chapa[data-l=provao]{padding:0 5px;font-size:11.500px}.chapa[data-l=provao] img{max-width:28px}
+/* comece aqui: para quem nunca prestou vestibular */
+.guia{display:grid;gap:16px}.guia h2{font-size:26px}.guia .palco>h2{font-size:26px}.guia .palco>p{margin:6px 0 0;color:var(--mute);max-width:75ch}
+.abre h2{font-size:34px}
+.anda{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px}
+.anda li{position:relative;background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.anda li:not(:last-child)::before{content:"";position:absolute;left:calc(100% + 1.5px);top:34px;width:22px;border-top:2.5px solid var(--mute)}.anda li:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 17px);top:28px;border:7px solid transparent;border-left-color:var(--mute);border-right:0}
+.anda b{font:750 19px/1.2 "Bricolage Grotesque",system-ui,sans-serif;display:flex;align-items:center;gap:8px;min-height:40px}.anda .no{margin:0;flex:none;width:40px;height:40px;background:var(--forte);color:var(--noforte);border-color:var(--forte)}
+.anda small{margin-top:auto;padding-top:8px;font-size:14px;color:var(--mute)}
+.portas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.porta{border:1.5px solid var(--line);border-radius:14px;padding:16px;line-height:1.5}.porta h3{font-size:20px;margin-bottom:6px}.porta p{margin:0 0 12px}
+.selos{display:flex;flex-wrap:wrap;gap:7px}.selos .selo{height:34px;padding:0 9px;font-size:13px}.selos .selo,.selos .selo img{flex:none}.selos .selo .jun{max-width:none}.selos .selo img{height:22px;width:auto;max-height:24px;max-width:84px}.selos .selo .jun:has(.sigla) img{max-width:34px;max-height:24px}
+.perguntas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:16px 0}.perguntas p{font-weight:700;margin:0 0 8px}.perguntas .linha{gap:8px}
+.taxas{margin:16px 0 8px;border:1px solid var(--line);border-radius:12px;padding:0 16px;max-width:620px}.taxas summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:12px 0;cursor:pointer}.taxas summary{justify-content:flex-start;list-style:none}.taxas summary::before{display:none!important}.taxas summary::-webkit-details-marker{display:none}.taxas summary b{font-size:22px}.taxas summary::after{content:'Ver cada uma';margin-left:auto;color:var(--link);font-weight:700}.taxas[open] summary::after{content:'Fechar'}.taxas ul{list-style:none;margin:0;padding:0 0 8px}.taxas li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.taxas li b{white-space:nowrap}.taxas small{display:block;color:var(--mute)}.taxas~.nota{margin:4px 0}
+.montante{background:var(--card,var(--papel));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}.montante h3{font-size:20px;margin:0}.montante>.nota{margin:4px 0 14px}.tot{display:flex;flex-wrap:wrap;gap:12px 36px}.tot p{margin:0;color:var(--mute)}.tot b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}.medida{height:8px;border-radius:4px;background:var(--line);margin:14px 0 8px;overflow:hidden}.medida i{display:block;height:100%;background:var(--forte)}
+.montante ul{list-style:none;margin:0;padding:0;columns:2;column-gap:36px}.montante li{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:4px 0;border-bottom:1px solid var(--line);break-inside:avoid}.montante label{display:flex;align-items:center;gap:10px;flex:1;min-height:40px;cursor:pointer}.montante label input{width:20px;height:20px;margin:0;flex:none;accent-color:#1d4f86}.montante small{display:block;color:var(--mute)}.montante li>b,.paguei{white-space:nowrap;font-weight:700}.montante li:not(.inscrita)>b{color:var(--mute)}.paguei input{width:92px;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:right}@media(max-width:760px){.montante ul{columns:1}}
+.sua{border-top:1px solid var(--line);padding-top:16px}.sua h3{font-size:20px;margin-bottom:10px}.sua .linha{gap:10px}.sua .acoes{margin-top:16px}.acoes .botao{background:var(--forte);color:var(--noforte);border-color:var(--forte)}
+.plano{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.plano li{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4}.plano li.este{border-color:var(--hoje);box-shadow:0 0 0 1px var(--hoje)}
+.plano h3{font-size:19px;margin-bottom:6px}.plano h3 small{font:600 14px "Public Sans",system-ui;color:var(--mute);letter-spacing:0}.plano p{margin:0;padding:6px 0 0 26px;position:relative}.plano p .ic{position:absolute;left:0;top:8px}
+.antes{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px}.antes li{padding-left:14px;border-left:4px solid var(--hoje);line-height:1.5}
+.dicio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:10px 0 0}.dicio div{border-top:1px solid var(--line);padding:12px 0}.dicio dt{font-weight:750}.dicio dd{margin:2px 0 0;line-height:1.5}
+/* agora: quatro perguntas, uma coluna para cada */
+.agr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.colu{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 14px 8px}
+.colu h3{font-size:20px;display:flex;align-items:center;gap:8px;margin:0 2px}.colu h3 .ic{width:20px;height:20px}
+.colu ul{list-style:none;margin:10px 0 0;padding:0}.colu li+li{border-top:1px solid var(--line)}
+.lin{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:10px 2px;border-radius:8px}.lin:hover b{text-decoration:underline}
+.selo{display:flex;align-items:center;justify-content:center;height:48px;border-radius:8px;padding:0 8px;background:var(--f);color:var(--t);box-shadow:0 0 0 1px var(--borda);font-size:12.500px;font-weight:750;line-height:1.1}
+.selo .jun{gap:5px}.selo img{display:block;max-height:34px;max-width:88px;object-fit:contain}.selo .jun:has(.sigla) img{max-width:46px;max-height:28px}
+.lin b{display:block;font:750 18px/1.2 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}.lin small{display:block;font-size:14px;line-height:1.3}.lin .dd{color:var(--mute)}
+.vermais{border:0;background:none;color:var(--link);font-weight:700;min-height:44px;padding:0 2px}.colu .nota{margin:10px 2px 12px}
+/* fluxo: faixas da banca à matrícula, e o fluxograma de decisão de um vestibular */
+.palco>h2{font-size:30px}.palco>h2+p{margin:6px 0 14px;color:var(--mute);max-width:75ch}
+.rola{overflow-x:auto;margin:0 -22px;padding:0 22px 6px}.flu{position:relative}.flu svg{display:block}
+.flu text{fill:var(--mute);font:650 13px "Public Sans",system-ui,sans-serif}.flu .cab{fill:var(--ink);font-weight:750;font-size:14px}.flu .dt-f{font-size:11.500px;font-weight:750;fill:var(--x);pointer-events:none}
+.flu .no-m{cursor:pointer}.flu .no-m rect{fill:var(--soft);stroke:var(--line)}.flu .no-m:hover rect,.flu .no-m.on rect{stroke:var(--link);stroke-width:2}
+.fita{fill:none;stroke:var(--l);cursor:pointer;transition:opacity .2s;stroke-dasharray:1;animation:cresce 1.5s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--at)}
+@keyframes cresce{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.quieto .fita{animation:none}
+.gota{fill:none;stroke:light-dark(#fff,#15181b);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.1 119.9;pointer-events:none;opacity:.9;animation:corre 3.4s linear infinite;animation-delay:var(--ag);transition:opacity .2s}
+@keyframes corre{to{stroke-dashoffset:-120}}.longe .gota{animation-play-state:paused}
+.foco [data-l]:not(.on){opacity:.08}.foco .chapa:not(.on){opacity:.35}.flu .chapa{left:auto;transition:opacity .2s}.flu .chapa[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4.5px var(--link)}
+.flu .bk{justify-content:center;font-size:13px;white-space:normal;text-align:center;line-height:1.15}.flu .bk .jun{flex-direction:column;justify-content:center;gap:3px;height:auto}.flu .bk img{height:auto;max-height:34px;max-width:86px}
+.decisao{margin-top:18px}.dq{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;margin-bottom:16px}.dq h2{font-size:26px}
+.quem{display:flex;align-items:center;gap:14px}.quem .marca{min-height:56px}.quem .marca img{height:36px;max-width:140px}
+.trem{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.trem{flex-wrap:wrap}.trem li{position:relative;background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;line-height:1.3;font-size:14px;min-width:132px}
+.trem li:not(:last-child)::after{content:"";position:absolute;left:73px;top:100%;width:0;height:18px;border-left:2.5px solid var(--mute)}
+.trem b,.sai b{display:block;font:750 18px/1.25 "Bricolage Grotesque",system-ui,sans-serif}
+.trem .passou,.per.passou{color:var(--mute)}.trem .aqui,.per.aqui .perg{background:var(--p);color:var(--tp);border-color:var(--p)}
+.desce{width:2.5px;height:26px;background:var(--mute);margin-left:74px}
+.per{display:grid;grid-template-columns:minmax(0,150px) 44px minmax(0,1fr);align-items:start;position:relative;padding-bottom:42px}
+.perg{position:relative;z-index:1;background:light-dark(#e3e7ea,#333a41);clip-path:polygon(13% 0,87% 0,100% 50%,87% 100%,13% 100%,0 50%);min-height:92px;padding:8px 20px;font-size:14px;display:grid;align-content:center;text-align:center;font-weight:700;line-height:1.25}.perg small{font-size:13px;font-weight:600}
+.sim{margin-top:45px;height:2.5px;background:var(--mute);position:relative}.sim::before{content:"sim";position:absolute;left:0;right:0;bottom:5px;text-align:center;font-weight:750;font-size:15px}.sim::after,.per::after{content:"";position:absolute;border:7px solid transparent}
+.sim::after{right:-3px;top:-6px;border-left-color:var(--mute);border-right:0}
+.per::before{content:"não";position:absolute;left:74px;top:60px;bottom:0;border-left:2.5px solid var(--mute);padding:0 0 15px 9px;display:flex;align-items:flex-end;font-weight:750;font-size:15px;line-height:1.2}.per::after{left:68px;bottom:-1px;border-top-color:var(--mute);border-bottom:0}
+.aqui .sim{background:linear-gradient(90deg,var(--hoje) 60%,transparent 0) 0/16px;animation:anda .6s linear infinite}@keyframes anda{to{background-position:16px}}
+.sai{border:1.5px solid var(--line);border-left:6px solid var(--p);border-radius:12px;padding:10px 14px;background:var(--soft);font-size:14px;line-height:1.35}.sai+.sai{margin-top:8px}
+.fimf{width:150px;text-align:center;border:1.5px dashed var(--mute);border-radius:12px;padding:12px;font-size:14px;color:var(--mute)}
+.outras{margin-bottom:8px}.outras summary{justify-content:flex-start;color:var(--link)}.outras[open]{margin-bottom:0}.outras summary span{margin:0}
+.per.cor .perg{background:var(--p);color:var(--tp)}.perg small{display:block}
+.cartao{display:block;width:100%;text-align:left;color:var(--ink)}button.cartao:hover b{text-decoration:underline}
+.sai em{display:block;font-style:normal;color:var(--mute);margin-top:4px}
+.caminho{margin-bottom:16px}.caminho>h2,.caminho>h3{font-size:24px}.caminho>p{margin:4px 0 16px;color:var(--mute)}
+.dc .flx{margin:14px 0 6px}.dc h3{font-size:20px;margin:20px 0 12px}
+/* no computador as perguntas correm para a direita: "não" segue, "sim" desce */
+.flx{container-type:inline-size}
+@container(min-width:640px){.trem{width:fit-content;display:flex;gap:12px 34px}.trem li:not(:last-child)::after{left:100%;top:50%;width:34px;height:0;border-left:0;border-top:2.5px solid var(--mute)}
+.desce{position:relative;margin:0 0 0 118px;height:44px}.desce::after{content:"";position:absolute;left:0;top:20px;width:var(--volta);border-top:2.5px solid var(--mute)}.desce{background:linear-gradient(var(--mute),var(--mute)) 0 20px/2.5px 24px no-repeat}.desce::before{content:"";position:absolute;left:var(--volta);top:0;height:22.5px;border-left:2.5px solid var(--mute)}
+.fila{display:flex;flex-wrap:wrap;row-gap:26px}.per{flex:0 0 max(25%,226px);max-width:290px;grid-template-columns:minmax(0,1fr);padding:0 48px 0 0;align-content:start}.perg{padding:8px 30px;font-size:15px}
+.sim{margin-top:0;height:42px;width:2.5px;justify-self:center}.sim::before{left:10px;right:auto;bottom:12px}.sim::after{right:auto;left:-6px;top:auto;bottom:-1px;border:7px solid transparent;border-top-color:var(--mute);border-bottom:0}
+.per::before{left:auto;right:0;top:45px;bottom:auto;width:48px;height:0;border-left:0;border-top:2.5px solid var(--mute);padding:0;text-align:center;line-height:0;text-indent:0}.per::before{display:block;text-align:center;line-height:1;padding-top:7px}
+.per::after{left:auto;right:0;top:39px;bottom:auto;border:7px solid transparent;border-left-color:var(--mute);border-right:0}
+.aqui .sim{background:linear-gradient(var(--hoje) 60%,transparent 0) 0 0/100% 16px;animation-name:desceu}@keyframes desceu{to{background-position:0 16px}}
+.sai{border-left:1.5px solid var(--line);border-top:6px solid var(--p)}.fimf{flex:0 1 180px;align-self:flex-start;min-height:92px;display:grid;align-content:center}.outras{margin-top:10px}.outras .fila{padding:8px 0}}
+@media(prefers-reduced-motion:reduce){.fita,.aqui .sim{animation:none}.gota{display:none}}
+::view-transition-group(*){animation-duration:.32s}::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+dialog{border:0;border-radius:18px;padding:0;width:min(600px,calc(100vw - 24px));max-height:86vh;background:var(--card);color:var(--ink);box-shadow:0 30px 80px #0008}
+dialog::backdrop{background:#0b1826a8}
+.dt{position:sticky;top:0;z-index:1;background:var(--f,var(--card));color:var(--t,inherit);display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dt h2{font-size:24px}.dt .jun{gap:12px}.dt img{height:52px;max-width:220px;object-fit:contain;object-position:left}.dt button{border:1.5px solid currentColor;background:none;border-radius:10px;min-height:44px;padding:0 14px;font-weight:700}
+.dc{padding:6px 20px 20px}
+footer{background:var(--card);border-top:1px solid var(--line);color:var(--mute);padding:26px 0}
+footer p{max-width:75ch;margin:0 0 10px}footer h2{font-size:22px;color:var(--ink);margin-bottom:10px}
+ @media(max-width:1000px){.anda{grid-template-columns:minmax(0,1fr)}.anda li:not(:last-child)::before{left:33px;top:calc(100% + 1.5px);width:0;height:22px;border-top:0;border-left:2.5px solid var(--mute)}.anda li:not(:last-child)::after{left:27px;top:calc(100% + 17px);border:7px solid transparent;border-top-color:var(--mute);border-bottom:0}.portas,.perguntas{grid-template-columns:minmax(0,1fr)}.plano{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.agr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){header .wrap{grid-template-columns:minmax(0,1fr)}.mes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+.agr{grid-template-columns:minmax(0,1fr)}.plano,.antes,.dicio{grid-template-columns:minmax(0,1fr)}.barra .seg#visoes{display:grid;grid-template-columns:repeat(3,1fr)}.seg#visoes button:first-child{grid-column:1/-1}.seg#visoes button{line-height:1.15}
+.rola{margin:0 -10px;padding:0 10px 6px}.sai{padding:9px 10px}
+.palco{padding:14px 10px 12px;border-radius:14px}
+.trilha{grid-template-columns:minmax(0,1fr)}.dono{border-right:0;border-bottom:5px solid var(--d);grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 14px}
+.passos{grid-template-columns:minmax(0,1fr)}.passos li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;padding:0 0 14px}.passos li:last-child{padding:0}.no{margin:0}
+.passos li:not(:last-child)::before{left:16px;right:auto;top:34px;bottom:0;height:auto;width:2px}.acoes button{flex:1 1 40%}
+
+#proximas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filtros #tipos{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:4px 16px}.chip{flex:none}.barra .seg{width:100%}.barra .seg button{flex:1;padding:0 6px}
+.dia{min-height:56px;padding:4px;align-items:center;gap:3px}.ev{width:84%;height:9px;border-radius:3px;flex:none;background:var(--c)}.ev>*{display:none}.ainda{font-size:0}.grade .sem{padding:8px 0;text-align:center}
+#bancas .marca{flex:1 1 calc(50% - 10px);min-width:0}
+thead{display:none}tr{display:grid;padding:0 0 12px;border-bottom:1px solid var(--line)}tbody tr:last-child{border:0}
+td{border:0;padding:3px 14px 3px 8.4em;position:relative}td.inst{width:auto;border-right:0;border-bottom:5px solid var(--d);margin:0 0 8px}
+td:not(:first-child)::before{content:attr(data-l);position:absolute;left:14px;color:var(--mute);font-size:14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-isencao" viewBox="0 0 24 24"><path d="M6 18 18 6"/><circle cx="7.5" cy="7.5" r="2.7"/><circle cx="16.5" cy="16.5" r="2.7"/></symbol>
+<symbol id="s-inscricao" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16.5 4 20 7.500 8.500 19z"/><path d="m14 6.500 3.500 3.500"/></symbol>
+<symbol id="s-prova" viewBox="0 0 24 24"><circle cx="6.500" cy="6.500" r="4"/><circle cx="17.500" cy="6.500" r="4" fill="currentColor"/><circle cx="6.500" cy="17.500" r="4" fill="currentColor"/><circle cx="17.500" cy="17.500" r="4"/></symbol>
+<symbol id="s-lista" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></symbol>
+<symbol id="s-resultado" viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4 3 4H6" stroke-width="2.200"/></symbol>
+<symbol id="s-ok" viewBox="0 0 24 24"><path d="m5 13 4.500 4.500L19 7" stroke-width="3"/></symbol>
+<symbol id="s-matricula" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="10.500" r="2"/><path d="M5.500 16c.5-1.800 5.500-1.800 6 0M15 10h3M15 14h3"/></symbol>
+<symbol id="s-minha" viewBox="0 0 24 24"><path d="m12 3.500 2.700 5.500 6 .9-4.350 4.200 1 6L12 17.300l-5.350 2.800 1-6L3.300 9.900l6-.9z"/></symbol>
+</svg>
+<header><div class="wrap">
+<div><h1>Calendário dos vestibulares</h1><p>Medicina e outros vestibulares paulistas, mais o Enem, para entrar em 2027. Isenção, inscrição, prova, resultado e matrícula num lugar só.</p></div>
+<ol id="proximas" aria-label="Próximas datas"></ol>
+</div></header>
+<div class="wrap" id="tudo">
+<div class="barra">
+<div class="seg" id="visoes" role="group" aria-label="Forma de ver"><button data-v="comece">Comece aqui</button><button data-v="agora">Agora</button><button data-v="ano">Ano inteiro</button><button data-v="mes">Mês a mês</button><button data-v="faculdades">Faculdades</button><button data-v="fluxo">Fluxo</button><button data-v="meus">Meus vestibulares</button></div>
+<div class="opcoes"><label class="mais" id="so-l"><input type="checkbox" id="so"> Só os meus</label>
+<label class="mais"><input type="checkbox" id="extras"> Mostrar 2ª chamada em diante</label></div>
+</div>
+<div class="filtros" id="filtros">
+<div class="linha" id="bancas" role="group" aria-label="Banca"></div>
+<div class="linha" id="tipos" role="group" aria-label="Tipos de data"></div>
+<details id="facs" open><summary><span>Escolher faculdades</span><small id="quais"></small></summary><div class="linha" id="insts" role="group" aria-label="Faculdades"></div></details>
+</div>
+<main id="palco" aria-live="polite"></main>
+</div>
+<footer><div class="wrap"><h2>Sobre as datas</h2>
+<p>Conferidas em 25/12/2026. Clique no logo de uma faculdade, em “Faculdades”, para ver todas as datas dela e de onde vieram. Os editais podem mudar: confirme no site oficial antes de pagar taxa, viajar ou se matricular.</p>
+<p>Sírio-Libanês, ITA, PUC-Campinas, PUC-SP, Mackenzie e FGV organizam a própria prova, e a da Fatec é feita pela Fundação FAT. Por isso, não aparecem em nenhuma das quatro bancas. O Enem USP aparece em Enem e em Fuvest; o Enem-Unicamp, em Enem e em Unicamp. Os logos pertencem às suas instituições; esta página não é oficial. <a href="https://commons.wikimedia.org/wiki/File:Logotipo_FUVEST_50_anos.png">Marca Fuvest 50 anos</a>: Fundação Universitária para o Vestibular, via Wikimedia Commons, aqui recortada.</p>
+<p>USP reúne São Paulo, Ribeirão Preto e Bauru, porque as três usam o mesmo calendário da Fuvest. Para o ingresso em 2028, não encontrei calendário oficial publicado.</p>
+</div></footer>
+<dialog id="caixa" aria-labelledby="cxt"><div class="dt"><h2 id="cxt"></h2><button id="fechar">Fechar</button></div><div class="dc" id="cxc"></div></dialog>
+<script src="datas.js"></script>
+<script src="logos.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),TIPO=window.TIPOS,INST=window.INSTITUICOES,BANCA=window.BANCAS,MARCA=window.MARCAS;
+const claro=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722>.18};
+// --p pinta o próximo passo: é o destaque, ou o fundo quando o destaque é branco.
+const pele=k=>{const m=MARCA[k],p=m.destaque==='#ffffff'?m.fundo:m.destaque;return `--p:${p};--tp:${claro(p)?'#111':'#fff'};--f:${m.fundo};--t:${m.tinta};--d:${m.destaque};--c:${m.cor};--td:${claro(m.destaque)?'#111':'#fff'}`};
+// Logo direto sobre a cor do vestibular; o nome só entra quando o logo não o traz escrito.
+const logo=(k,nome)=>`<span class="jun"><img src="${MARCA[k].src}" alt="${MARCA[k].diz?nome:''}">${MARCA[k].diz?'':`<span class="sigla">${nome}</span>`}</span>`;
+const ic=t=>`<svg class="ic" aria-hidden="true"><use href="#s-${t}"/></svg>`;
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const p2=n=>String(n).padStart(2,'0'),iso=(a,m,d)=>`${a}-${p2(m+1)}-${p2(d)}`;
+const agora=new Date(),HOJE=iso(agora.getFullYear(),agora.getMonth(),agora.getDate());
+const data=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const dm=s=>s.slice(8)+'/'+s.slice(5,7),dma=s=>dm(s)+'/'+s.slice(0,4);
+const faltam=s=>Math.round((data(s)-data(HOJE))/864e5);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const dono=Object.fromEntries(INST.map(i=>[i.id,i]));
+// Datas que a própria pessoa inclui: entram no calendário como se fossem de um vestibular a mais.
+dono.minha={id:'minha',logo:'minha',bancas:[],nome:'Minha data'};
+MARCA.minha={fundo:'#fff6df',tinta:'#4a3205',destaque:'#e0a030',cor:'#a06a00',diz:false,src:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#e0a030" d="m12 2.500 3 6.100 6.700 1-4.850 4.700 1.150 6.700L12 17.800 6 21l1.150-6.700L2.300 9.600l6.700-1z"/></svg>')};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Cada período vira dois marcos no calendário: o dia em que abre e o dia em que fecha.
+const FIXAS=window.DATAS.map(([f,t,de,ate,nome,nota,extra])=>({f,t,de,ate:ate||de,nome,nota,extra:!!extra}));
+let EV,marcos;
+const montar=()=>{EV=[...FIXAS,...est.minhas.map(x=>({f:'minha',t:'minha',de:x.d,ate:x.d,nome:esc(x.n),nota:'',extra:false,id:x.id}))];marcos=EV.flatMap(e=>e.ate===e.de?[{e,d:e.de,r:e.nome}]:[{e,d:e.de,r:e.nome+' abre'},{e,d:e.ate,r:e.nome+' fecha'}])};
+const PESO=['prova','resultado','inscricao','isencao','matricula','lista'];
+const CH='calendario-vestibulares.v1';
+const est={v:'agora',faixa:'ciclo',mes:HOJE.slice(0,7),tipos:[],insts:[],bancas:[],extras:false,meus:[],so:false,feitos:[],minhas:[],quiz:{},insc:{},pago:{}};
+// Primeira visita começa pela explicação; depois, pela tela Agora.
+try{if(!localStorage.getItem(CH))est.v='comece'}catch{}
+try{const g=JSON.parse(localStorage.getItem(CH)||'{}');est.tipos=(g.tipos||[]).filter(t=>TIPO[t]);est.insts=(g.insts||[]).filter(i=>dono[i]);est.bancas=(g.bancas||[]).filter(b=>BANCA[b]);est.extras=!!g.extras;est.meus=(g.meus||[]).filter(i=>i!=='minha'&&dono[i]);est.quiz=g.quiz&&typeof g.quiz==='object'?g.quiz:{};for(const[k,v]of Object.entries(g.insc||{}))if(dono[k])est.insc[k]=!!v;for(const[k,v]of Object.entries(g.pago||{}))if(dono[k]&&Number.isFinite(v)&&v>=0)est.pago[k]=v;est.so=!!g.so&&!!est.meus.length;est.feitos=(g.feitos||[]).filter(x=>typeof x==='string');est.minhas=(g.minhas||[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.n).map(x=>({id:String(x.id),d:x.d,n:String(x.n)}))}catch{}
+montar();
+const salvar=()=>{try{localStorage.setItem(CH,JSON.stringify({tipos:est.tipos,insts:est.insts,bancas:est.bancas,extras:est.extras,meus:est.meus,so:est.so,feitos:est.feitos,minhas:est.minhas,quiz:est.quiz,insc:est.insc,pago:est.pago}))}catch{}};
+const naBanca=i=>!est.bancas.length||i.bancas.some(b=>est.bancas.includes(b));
+const meu=e=>e.f==='minha'||est.meus.includes(e.f),chave=e=>e.id||[e.f,e.t,e.nome,e.de].join('|');
+const semTipo=()=>est.v==='agora';
+const passa=e=>est.v==='meus'?(!(est.meus.length||est.minhas.length)||meu(e))&&(est.extras||!e.extra):(!est.so||meu(e))&&naBanca(dono[e.f])&&(semTipo()||!est.tipos.length||est.tipos.includes(e.t))&&(!est.insts.length||est.insts.includes(e.f))&&(est.extras||!e.extra);
+const doDia=d=>marcos.filter(m=>m.d===d&&passa(m.e)).sort((a,b)=>PESO.indexOf(a.e.t)-PESO.indexOf(b.e.t));
+const [MIN,MAX]=[marcos.reduce((a,m)=>m.d<a?m.d:a,'9').slice(0,7),marcos.reduce((a,m)=>m.d>a?m.d:a,'0').slice(0,7)];
+const anda=(ym,n)=>{const[a,m]=ym.split('-').map(Number),x=new Date(a,m-1+n,1);return x.getFullYear()+'-'+p2(x.getMonth()+1)};
+const periodo=e=>e.ate===e.de?dma(e.de):`${dm(e.de)} a ${dma(e.ate)}`;
+const quando=(e,d=e.de)=>e.ate<HOJE?'já passou':e.de<=HOJE&&e.ate>HOJE?`aberto agora, fecha em ${faltam(e.ate)} dia${faltam(e.ate)>1?'s':''}`:d===HOJE||e.ate===HOJE?'é hoje':faltam(d)===1?'é amanhã':`faltam ${faltam(d)} dias`;
+const linha=(m,comInst=true)=>{const i=dono[m.e.f];return `<div class="item ${comInst?'':'solo'} ${m.e.ate<HOJE?'passou':''}" style="${pele(i.logo)}"><div class="placa"><time>${dm(m.d)}</time>${comInst?logo(i.logo,i.nome):''}</div><div class="txt"><strong>${m.r}</strong><span class="tag">${ic(m.e.t)}${TIPO[m.e.t]||'Minha data'}</span><p>${m.e.ate!==m.e.de?periodo(m.e)+', ':''}${quando(m.e,m.d)}${m.e.nota?'. '+m.e.nota:''}</p></div></div>`};
+
+function abrir(t,h,k){$('cxt').innerHTML=k?logo(k,t):t;$('caixa').firstElementChild.style=k?pele(k):'';$('cxc').innerHTML=h;if(!$('caixa').open)$('caixa').showModal();$('caixa').scrollTop=0;ligar()}
+function abrirDia(d){const x=data(d);abrir(`${x.getDate()} de ${MES[x.getMonth()]}, ${['domingo','segunda','terça','quarta','quinta','sexta','sábado'][x.getDay()]}`,doDia(d).map(m=>linha(m)).join(''))}
+function abrirInst(id){const i=dono[id];abrir(i.nome,`<p>${i.sobre}</p><p><b>Taxa de inscrição:</b> ${reais(TAXA[id][0])}${TAXA[id][1]?` (${TAXA[id][1]})`:''}</p><button class="chip" data-meu="${id}" aria-pressed="${est.meus.includes(id)}">${est.meus.includes(id)?'✓ Nos meus vestibulares':'Incluir nos meus vestibulares'}</button><div data-dec="${id}">${verDecisao(id,0,false)}</div><h3>Todas as datas</h3>`+EV.filter(e=>e.f===id).sort((a,b)=>a.de<b.de?-1:1).map(e=>linha({e,d:e.de,r:e.nome},false)).join('')+`<h3 style="margin:18px 0 4px">De onde vieram</h3>`+[...i.fontes,...TAXA[id].slice(2)].map(([n,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${n}</a></div>`).join(''),i.logo)}
+
+function celulas(ym,dia){const[a,m]=ym.split('-').map(Number),n=new Date(a,m,0).getDate(),ini=new Date(a,m-1,1).getDay();return Array.from({length:n},(_,k)=>dia(iso(a,m-1,k+1),k+1,(ini+k)%7)).join('')}
+const vazios=(ym,h)=>h.repeat(data(ym+'-01').getDay());
+
+const parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cheia=k=>(k==='fmabc'?MARCA[k].destaque:MARCA[k].cor).match(/#[0-9a-f]{6}/i)[0];
+// No tema escuro, a mesma cor clareada; linha preta vira cinza-claro, senão some no fundo.
+const tom=k=>{const c=cheia(k),n=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return `light-dark(${c},color-mix(in srgb,${c} ${Math.max(...n)<60?18:66}%,#fff))`};
+// Comece aqui: explica do zero, monta a lista da pessoa e mostra o ano dela.
+const QUIZ=[['curso','Que curso você quer?',[['med','Medicina'],['outro','Outro curso']]],['rede','Você está no ensino médio público?',[['sim','Sim'],['nao','Não']]],['pagar','Aceita pagar mensalidade?',[['nao','Só gratuita'],['sim','Pode ser paga']]]];
+const DICIO=[['Edital','O documento com todas as regras daquele vestibular: datas, taxa, o que cai e como se matricular. Se algo aqui for diferente do edital, vale o edital.'],['Banca','Quem faz e aplica a prova. A Fuvest faz a da USP; a Vunesp faz a da Unesp e a de várias outras. Provas da mesma banca costumam ter estilo parecido.'],['1ª e 2ª fase','A 1ª fase costuma ser de múltipla escolha. Só quem vai bem nela faz a 2ª, que costuma ter questões escritas e redação.'],['Prova única','O vestibular se resolve em uma prova só, sem segunda fase.'],['Chamada','Cada lista de aprovados. A 1ª sai com os mais bem colocados. Quando alguém desiste, a vaga abre e sai outra lista.'],['Lista de espera','A fila de quem ainda não foi chamado. Às vezes é preciso avisar no site que você ainda quer a vaga.'],['Pré-matrícula','O primeiro passo da matrícula, em geral pela internet. Depois dela ainda pode faltar confirmar a vaga.'],['Nota de corte','A nota de quem ficou com a última vaga. Dá uma ideia do quanto você precisa, mas muda todo ano.'],['Cotas','Vagas separadas para quem estudou em escola pública e para pretos, pardos, indígenas e pessoas com deficiência. Cada edital diz quais valem.'],['Treineiro','Quem faz a prova só para treinar, antes de terminar o ensino médio. A nota não garante vaga.'],['Sisu','O site do governo em que você usa a nota do Enem para concorrer a vagas em universidades públicas do país todo.'],['Prouni','Bolsa do governo em faculdade particular, com a nota do Enem. A integral é para renda de até 1,5 salário mínimo por pessoa da família; a de 50%, até 3.'],['MME','Minientrevistas: várias conversas curtas, uma atrás da outra. O Einstein e o Sírio-Libanês usam na 2ª fase.']];
+const TAXA=window.TAXAS,reais=v=>v?'R$ '+v.toLocaleString('pt-BR',v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{}):'de graça';
+// Soma das taxas de uma lista, da mais cara para a mais barata.
+function verTaxas(ids){
+ if(!ids.length)return '';const l=[...ids].sort((a,b)=>TAXA[b][0]-TAXA[a][0]),t=l.reduce((n,i)=>n+TAXA[i][0],0),pede=ids.includes('enem')?[]:ids.filter(i=>window.PEDE_ENEM.includes(i));
+ return `<details class="taxas" id="taxas" ${est.taxas?'open':''}><summary><b>${t?reais(t):'De graça'}</b><span>${ids.length>1?`para se inscrever ${ids.length===2?'nos dois':'nos '+ids.length}`:'para se inscrever'}</span></summary><ul>${l.map(i=>`<li><span>${dono[i].nome}${TAXA[i][1]?`<small>${TAXA[i][1]}</small>`:''}</span><b>${reais(TAXA[i][0])}</b></li>`).join('')}</ul></details>${pede.length?`<p class="nota">Some também o Enem, ${reais(TAXA.enem[0])}: ${lista(pede.map(i=>dono[i].nome))} ${pede.length>1?'usam':'usa'} a nota dele.</p>`:''}<p class="nota">São as taxas cheias de quem entra em 2027. Quem consegue isenção ou desconto paga menos.</p>`}
+// Montante: soma o que a pessoa já gastou, conforme ela marca onde se inscreveu. "Já fiz" na inscrição também conta.
+const inscrito=id=>est.insc[id]??EV.some(e=>e.f===id&&e.t==='inscricao'&&est.feitos.includes(chave(e))),quanto=id=>inscrito(id)?est.pago[id]??TAXA[id][0]:TAXA[id][0],soma=l=>l.reduce((n,i)=>n+quanto(i),0),zero=v=>v?reais(v):'R$ 0';
+function totais(){
+ const s=est.meus.filter(inscrito),f=est.meus.filter(i=>!inscrito(i)),t=soma(est.meus),g=soma(s);
+ return `<div class="tot"><p><b>${zero(g)}</b>${s.length?`em ${s.length} ${s.length>1?'inscrições feitas':'inscrição feita'}`:'nenhuma inscrição marcada'}</p>${f.length?`<p><b>${zero(soma(f))}</b>${f.length>1?`nos outros ${f.length}`:'no outro'}, se você se inscrever</p>`:''}<p><b>${zero(t)}</b>no total</p></div><div class="medida" aria-hidden="true"><i style="width:${t?g/t*100:0}%"></i></div>`}
+function verMontante(){
+ if(!est.meus.length)return '';const l=[...est.meus].sort((a,b)=>TAXA[b][0]-TAXA[a][0]),pede=est.meus.includes('enem')?[]:l.filter(i=>window.PEDE_ENEM.includes(i));
+ return `<section class="montante"><h3>Quanto vou gastar</h3><p class="nota">Marque onde você já se inscreveu. Se teve isenção ou desconto, troque o valor pelo que pagou.</p><div id="totais">${totais()}</div><ul>${l.map(i=>{const s=inscrito(i);return `<li class="${s?'inscrita':''}"><label><input type="checkbox" id="in-${i}" data-insc="${i}" ${s?'checked':''}><span>${dono[i].nome}${TAXA[i][1]?`<small>${TAXA[i][1]}</small>`:''}</span></label>${s?`<span class="paguei">R$ <input type="number" min="0" step="0.01" inputmode="decimal" data-pago="${i}" value="${quanto(i)}" aria-label="Quanto paguei: ${dono[i].nome}"></span>`:`<b>${reais(TAXA[i][0])}</b>`}</li>`}).join('')}</ul>${pede.length?`<p class="nota">Some também o Enem, ${reais(TAXA.enem[0])}: ${lista(pede.map(i=>dono[i].nome))} ${pede.length>1?'usam':'usa'} a nota dele.</p>`:''}</section>`}
+function minhaLista(){const q=est.quiz,p=window.PERFIL;return INST.filter(i=>(q.curso!=='med'||!p.semMedicina.includes(i.id))&&(q.curso!=='outro'||p.outrosCursos.includes(i.id))&&(q.rede!=='nao'||i.id!=='provao')&&(q.pagar!=='nao'||p.gratuitas.includes(i.id)))}
+function verComece(){
+ const ms=(ts)=>{const x=EV.filter(e=>ts.includes(e.t)&&!e.extra&&!/^Resultado d[ao] (isenção|redução)/.test(e.nome)),c={};x.forEach(e=>{const k=e.de.slice(0,7);c[k]=(c[k]||0)+1});const k=Object.keys(c).sort(),fim=x.reduce((a,e)=>e.ate>a?e.ate:a,'').slice(0,7),n=z=>MES[+z.slice(5)-1];return `Neste ciclo, começou em ${n(k[0])} e ${fim<HOJE.slice(0,7)?'foi':'vai'} até ${n(fim)}.`};
+ const P=[['isencao','Isenção','Quem não pode pagar a taxa pede para fazer a prova de graça ou com desconto. O pedido quase sempre fecha antes da inscrição.'],['inscricao','Inscrição','Você se cadastra no site, escolhe o curso e paga a taxa. Perdeu o prazo, ficou de fora.'],['prova','Prova','Pode ser um dia só ou duas fases. Na segunda, só entra quem foi bem na primeira.'],['resultado','Chamada','Sai a lista de aprovados. Se alguém desiste, sai outra: a 2ª chamada, a 3ª e assim por diante.'],['matricula','Matrícula','Quem foi chamado confirma a vaga e envia os documentos. O prazo é curto, e quem perde fica sem a vaga.']];
+ const selos=ids=>`<div class="selos">${ids.map(id=>`<span class="selo" style="${pele(dono[id].logo)}">${logo(dono[id].logo,dono[id].nome)}</span>`).join('')}</div>`;
+ const q=est.quiz,l=minhaLista(),ids=l.map(i=>i.id),faltam_=l.filter(i=>!est.meus.includes(i.id));
+ const nomes=es=>{const n=[...new Set(es.map(e=>dono[e.f].nome))];return n.length>5?n.slice(0,5).join(', ')+` e mais ${n.length-5}`:lista(n)};
+ const ev=EV.filter(e=>ids.includes(e.f)&&!e.extra),mm=[...new Set(ev.filter(e=>e.t!=='lista'&&!(e.t==='isencao'&&/^Resultado/.test(e.nome))).map(e=>e.de.slice(0,7)))].sort();
+ const FAZ=[['isencao','Pedir isenção',e=>!/^Resultado/.test(e.nome)],['inscricao','Fazer inscrição',()=>1],['prova','Prova',()=>1],['resultado','Ver o resultado',()=>1],['matricula','Matrícula',()=>1]];
+ return `<div class="guia">
+ <section class="palco abre"><h2>Nunca prestou vestibular? Comece por aqui.</h2><p>Vestibular é a prova que escolhe quem entra na faculdade. Cada faculdade tem a sua, com datas próprias, mas todas seguem o mesmo caminho:</p>
+ <ol class="anda">${P.map(([t,n,x])=>`<li><b><span class="no">${ic(t)}</span>${n}</b><span>${x}</span><small>${ms([t])}</small></li>`).join('')}</ol></section>
+ <section class="palco"><h2>Há três jeitos de entrar</h2><p>Dá para tentar mais de um ao mesmo tempo, e é o que muita gente faz.</p>
+ <div class="portas"><div class="porta"><h3>Vestibular da faculdade</h3><p>Você se inscreve em cada um e faz a prova de cada um. Exemplos:</p>${selos(['usp','unicamp','unesp','einstein'])}</div><div class="porta"><h3>Nota do Enem</h3><p>Uma prova só, em novembro, usada para concorrer em várias faculdades. Depois do Enem, você ainda se inscreve em cada uma destas:</p>${selos(['sisu','enemusp','enemunicamp'])}</div><div class="porta"><h3>Provão Paulista</h3><p>Só para quem está no ensino médio público. É de graça, e a rede estadual já entra inscrita. As notas dos três anos somam. Dá vagas na Univesp e em:</p>${selos(['usp','unicamp','unesp','fatec'])}</div></div></section>
+ <section class="palco" id="lista-minha"><h2>Monte a sua lista</h2><p>Responda o que souber. A lista muda na hora.</p>
+ <div class="perguntas">${QUIZ.map(([k,t,o])=>`<div role="group" aria-label="${t}"><p>${t}</p><div class="linha">${o.map(([v,n])=>`<button class="chip" id="q-${k}-${v}" data-quiz="${k}:${v}" aria-pressed="${q[k]===v}">${n}</button>`).join('')}</div></div>`).join('')}</div>
+ <div class="sua"><h3>${l.length} para você olhar</h3><div class="linha">${l.map(i=>`<button class="marca" id="c-${i.id}" data-inst="${i.id}" style="${pele(i.logo)}">${logo(i.logo,i.nome)}</button>`).join('')}</div>
+ ${verTaxas(ids)}
+ ${q.curso==='outro'?'<p class="nota">Outras faculdades deste site também têm cursos além de Medicina. Confira no site de cada uma.</p>':''}
+ <div class="acoes">${faltam_.length?`<button class="botao" id="incluir">Incluir ${faltam_.length===l.length?'todos':'os que faltam'} em Meus vestibulares</button>`:''}${est.meus.length?'<button data-v="meus">Ver Meus vestibulares</button>':''}</div></div></section>
+ <section class="palco"><h2>O seu ano, mês a mês</h2><p>O que fazer em cada mês para os ${l.length} da sua lista. São as datas de quem entra em 2027. As de 2028 ainda não saíram, então use os meses como previsão e confirme no edital novo.</p>
+ <ol class="plano">${mm.map(k=>`<li class="${k===HOJE.slice(0,7)?'este':''}"><h3>${cap(MES[+k.slice(5)-1])} <small>${k.slice(0,4)}${k===HOJE.slice(0,7)?', este mês':''}</small></h3>${FAZ.map(([t,n,f])=>{const x=ev.filter(e=>e.t===t&&e.de.startsWith(k)&&f(e));return x.length?`<p>${ic(t)}<b>${n}:</b> ${nomes(x)}</p>`:''}).join('')}</li>`).join('')}</ol></section>
+ <section class="palco"><h2>Antes de se inscrever</h2><ul class="antes"><li><b>Separe os documentos.</b> CPF e documento com foto. Para pedir isenção, também comprovantes de renda e de escola.</li><li><b>Crie a conta gov.br.</b> Ela é usada no Enem, no Sisu e no Prouni.</li><li><b>Some as taxas.</b> Cada vestibular cobra a sua. Neste ciclo, a mais barata foi a do Enem-Unicamp e a do Enem USP, R$ 50, e a mais cara, a da FMABC, R$ 430. A soma da sua lista está logo acima, em Monte a sua lista.</li><li><b>Veja se as provas batem.</b> Marque os seus em Meus vestibulares: a página avisa quando duas provas futuras caem no mesmo dia.</li></ul></section>
+ <section class="palco"><h2>Palavras que você vai encontrar</h2><dl class="dicio">${DICIO.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section></div>`}
+
+// Agora: o que ainda dá para fazer ou esperar, separado pelo que a pessoa quer saber.
+function verAgora(){
+ const cs=[['Inscrições','inscricao',['isencao','inscricao'],'Nenhuma inscrição aberta ou por abrir.'],['Provas','prova',['prova'],'Nenhuma prova daqui para a frente.'],['Resultados','resultado',['resultado'],'Nenhum resultado por sair.'],['Matrículas','matricula',['matricula'],'Nenhuma matrícula daqui para a frente.']];
+ return `<h2 class="so-leitor">Agora</h2><div class="agr">${cs.map(([n,ico,ts,vazio])=>{
+  const l=EV.filter(e=>ts.includes(e.t)&&e.ate>=HOJE&&passa(e)).map(e=>({e,ja:e.de<=HOJE&&e.ate>e.de,d:e.de<=HOJE?e.ate:e.de})).sort((a,b)=>b.ja-a.ja||(a.d<b.d?-1:a.d>b.d?1:0)),tudo=est.mais?.[ico],x=tudo?l:l.slice(0,6);
+  return `<section class="colu"><h3>${ic(ico)}${n}</h3>${l.length?`<ul>${x.map(({e,ja,d})=>{const i=dono[e.f],q=faltam(d),comum=['Inscrição','Matrícula','Prova única','Prova'].includes(e.nome);
+   return `<li><button class="lin" data-inst="${e.f}"><span class="selo" style="${pele(i.logo)}">${logo(i.logo,i.nome)}</span><span><b>${ja?'até '+dm(d):e.ate===e.de?dm(e.de):dm(e.de)+' a '+dm(e.ate)}</b>${comum?'':`<small>${e.nome}</small>`}<small class="dd">${q===0?(ja?'último dia':'hoje'):q===1?(ja?'fecha amanhã':'amanhã'):(ja?'fecha em ':'em ')+q+' dias'}</small></span></button></li>`}).join('')}</ul>${l.length>6?`<button class="vermais" id="v-${ico}" data-mais="${ico}">${tudo?'Mostrar menos':`Ver mais ${l.length-6}`}</button>`:''}`:`<p class="nota">${vazio}</p>`}</section>`}).join('')}</div>${verAindaDa()}`}
+
+// Fluxo: cada vestibular é uma faixa que passa por quem aplica, inscrição, prova, 1ª chamada e matrícula.
+const marca1=(id,t,campo='de')=>{const e=EV.filter(e=>e.f===id&&e.t===t&&!e.extra&&!/^Desempenho/.test(e.nome)).sort((a,b)=>a.de<b.de?-1:a.de>b.de?1:0)[0];return e&&e[campo]};
+const noFluxo=()=>INST.filter(i=>naBanca(i)&&(!est.so||est.meus.includes(i.id))&&(!est.insts.length||est.insts.includes(i.id)));
+function verFluxo(){const l=noFluxo();if(!l.length)return '<section class="palco"><p>Nenhum vestibular com estes filtros.</p></section>';
+ if(!l.some(i=>i.id===est.fx))est.fx=(marcos.filter(m=>m.d>=HOJE&&m.e.t==='resultado'&&!m.e.extra&&l.some(i=>i.id===m.e.f)).sort((a,b)=>a.d<b.d?-1:1)[0]?.e.f)||l[0].id;
+ return `<section class="palco"><h2>Da banca à matrícula</h2><p>Cada faixa é um vestibular. Siga a cor para ver o mês de cada passo. Quando há mais de uma data, vale a primeira. ${innerWidth<=640?'Arraste o desenho para o lado, toque num mês ou numa banca':'Passe o mouse num mês ou numa banca'} para acender só quem passa por ali. ${innerWidth<=640?'Toque':'Clique'} num vestibular para abrir o fluxograma dele.</p><div class="rola" tabindex="0" role="group" aria-label="Fluxo de todos os vestibulares"><div class="flu" id="flu"></div></div></section><section class="palco decisao" id="decisao" data-dec="${est.fx}">${verDecisao(est.fx)}</section>`}
+function fluir(){
+ const flu=$('flu');if(!flu)return;ligar();const l=noFluxo(),W=Math.max(920,Math.floor(flu.parentElement.clientWidth-(innerWidth<=640?20:44))),s=Math.max(18,Math.min(32,Math.round(400/l.length))),t=s-3,TOPO=34,BKS=[...Object.keys(BANCA),'propria'];
+ const LV=128,LB=96,LM=104,vao=(W-LB-LV-4*LM)/5,xs=[0,LB+vao];for(let i=0;i<4;i++)xs.push(LB+LV+vao*(i+2)+LM*i);
+ const ym=d=>d?d.slice(0,7):'z',bk=i=>i.bancas.length?i.bancas:['propria'];
+ const dado={};l.forEach(i=>dado[i.id]=[marca1(i.id,'inscricao','ate'),marca1(i.id,'prova')||(i.sem?.prova?marca1('enem','prova'):''),marca1(i.id,'resultado'),marca1(i.id,'matricula')]);
+ const vest=[...l].sort((a,b)=>BKS.indexOf(bk(a)[0])-BKS.indexOf(bk(b)[0])||(ym(dado[a.id][0])<ym(dado[b.id][0])?-1:ym(dado[a.id][0])>ym(dado[b.id][0])?1:0));
+ const col=(gs,cab,min=0)=>{let y=0;gs.forEach(g=>{g.y=y+cab;g.h=Math.max(min,g.l.length*s+6);y=g.y+g.h+12});return y-12};
+ const hv=Math.max(s,27),cols=[];
+ const gb=BKS.map(k=>({k,l:vest.filter(i=>bk(i).includes(k)).map(i=>i.id)})).filter(g=>g.l.length),alt=[col(gb,0,66),vest.length*hv];
+ let ordem=vest.map(i=>i.id);
+ for(let c=0;c<4;c++){const gs=[...new Set(ordem.map(id=>ym(dado[id][c])))].sort().map(k=>({k,l:ordem.filter(id=>ym(dado[id][c])===k)}));alt.push(col(gs,22));cols.push(gs);ordem=gs.flatMap(g=>g.l)}
+ const H=Math.max(...alt),des=alt.map(a=>TOPO+(H-a)/2),pos={};
+ const noY=(g,id,d)=>d+g.y+(g.h-g.l.length*s)/2+g.l.indexOf(id)*s+s/2;
+ vest.forEach((i,n)=>pos[i.id]=[des[1]+n*hv+hv/2,...cols.map((gs,c)=>noY(gs.find(g=>g.l.includes(i.id)),i.id,des[c+2]))]);
+ const curva=(x,y,x2,y2)=>`C${(x+x2)/2} ${y} ${(x+x2)/2} ${y2} ${x2} ${y2}`;
+ const fitas=[];vest.forEach((i,n)=>{const p=pos[i.id];bk(i).forEach((k,j)=>{const g=gb.find(g=>g.k===k),y=noY(g,i.id,des[0]);let d=`M${LB-4} ${y}`+curva(LB,y,xs[1],p[0]);
+  if(!j){d+=`H${xs[1]+LV}`;let x=xs[1]+LV,yy=p[0];for(let c=0;c<4;c++){d+=curva(x,yy,xs[c+2],p[c+1])+`H${xs[c+2]+LM}`;x=xs[c+2]+LM;yy=p[c+1]}}fitas.push([i,d,n])})});
+ const mes=k=>k==='z'?'Sem data':MES[+k.slice(5)-1]+(k.slice(5)==='01'?' '+k.slice(0,4):'');
+ const nos=cols.map((gs,c)=>gs.map(g=>`<g class="no-m" data-ids="${g.l.join(' ')}"><text x="${xs[c+2]+2}" y="${des[c+2]+g.y-7}">${mes(g.k)}</text><rect x="${xs[c+2]}" y="${des[c+2]+g.y}" width="${LM}" height="${g.h}" rx="8"/></g>`).join('')).join('');
+ const tinta=k=>claro(cheia(k))?'#111':'light-dark(#fff,#111)';
+ const datas=vest.map(i=>`<g data-l="${i.id}" style="--x:${tinta(i.logo)}">${dado[i.id].map((d,c)=>`<rect x="${xs[c+2]+LM/2-21}" y="${pos[i.id][c+1]-t/2}" width="42" height="${t}" style="fill:${tom(i.logo)}" pointer-events="none"/><text class="dt-f" text-anchor="middle" x="${xs[c+2]+LM/2}" y="${pos[i.id][c+1]+4}">${d?dm(d):'–'}</text>`).join('')}</g>`).join('');
+ const nomes=['Quem aplica','Vestibular','Inscrição fecha','Prova','1ª chamada','Matrícula'];
+ flu.style.width=W+'px';flu.classList.toggle('quieto',!!est.fluiu);
+ flu.innerHTML=`<svg width="${W}" height="${TOPO+H+6}" aria-hidden="true">${nomes.map((n,c)=>`<text class="cab" x="${xs[c]}" y="14">${n}</text>`).join('')}${nos}${fitas.map(([i,d,n])=>`<path class="fita" data-l="${i.id}" data-fx="${i.id}" pathLength="1" d="${d}" stroke-width="${t}" style="--l:${tom(i.logo)};--at:${n*35}ms"/>`).join('')}${fitas.map(([i,d,n])=>`<path class="gota" data-l="${i.id}" d="${d}" style="--ag:${-(n*0.47%3.4).toFixed(2)}s"/>`).join('')}${datas}</svg>`
+  +gb.map(g=>`<button class="chapa bk" data-ids="${g.l.join(' ')}" style="${g.k==='propria'?'--f:var(--forte);--t:var(--noforte);--p:var(--mute)':pele(g.k)};left:0;top:${des[0]+g.y}px;width:${LB}px;height:${g.h}px">${g.k==='propria'?'Prova própria ou outra banca':logo(g.k,BANCA[g.k])}</button>`).join('')
+  +vest.map(i=>`<button class="chapa" data-l="${i.id}" data-fx="${i.id}" aria-pressed="${i.id===est.fx}" aria-label="${i.nome}: inscrição fecha ${dado[i.id][0]?dma(dado[i.id][0]):'sem data'}, prova ${dado[i.id][1]?dma(dado[i.id][1]):'sem data'}, 1ª chamada ${dado[i.id][2]?dma(dado[i.id][2]):'sem data'}, matrícula ${dado[i.id][3]?dma(dado[i.id][3]):'sem data'}" style="${pele(i.logo)};left:${xs[1]}px;top:${pos[i.id][0]-12}px;width:${LV}px;height:24px">${logo(i.logo,i.nome)}</button>`).join('');
+ est.fluiu=true;flu.dataset.w=innerWidth;let preso='';
+ const acende=ids=>{flu.classList.toggle('foco',!!ids);const a=(ids||'').split(' ');flu.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',a.includes(x.dataset.l)));flu.querySelectorAll('[data-ids]').forEach(x=>x.classList.toggle('on',!!ids&&(x.dataset.ids===ids||a.length===1&&x.dataset.ids.split(' ').includes(ids))))};
+ const de=x=>{const e=x.closest?.('[data-ids],[data-l]');return e?e.dataset.ids||e.dataset.l:''};
+ flu.onpointermove=e=>{if(e.pointerType==='mouse')acende(de(e.target)||preso)};flu.onpointerleave=()=>acende(preso);
+ flu.onfocusin=e=>acende(de(e.target));flu.onfocusout=()=>acende(preso);
+ flu.onclick=e=>{const f=e.target.closest('[data-fx]');if(f){preso='';acende('');escolher(f.dataset.fx);return}const g=e.target.closest('[data-ids]');preso=g&&g.dataset.ids!==preso?g.dataset.ids:'';acende(preso)};
+ olho?.disconnect();if(window.IntersectionObserver){olho=new IntersectionObserver(([x])=>flu.classList.toggle('longe',!x.isIntersecting));olho.observe(flu)}}
+let olho=null;
+// Liga o último passo à primeira pergunta.
+function ligar(){document.querySelectorAll('.flx').forEach(f=>{const t=f.querySelector('.trem'),d=f.querySelector('.desce'),u=t?.lastElementChild;if(d&&u)d.style.setProperty('--volta',Math.max(0,u.offsetLeft-t.offsetLeft+u.offsetWidth/2-118)+'px')})}
+const pergunta=(t,sub,sim,cls='',estilo='')=>`<div class="per ${cls}" style="${estilo}"><div class="perg">${t}${sub?`<small>${sub}</small>`:''}</div><div class="sim"></div><div>${sim}</div></div>`;
+// Meu caminho: a próxima chamada de cada vestibular marcado, em ordem de data.
+function verCaminho(){
+ const l=est.meus.filter(i=>i!=='enem').map(id=>(TRILHAS[id]||[null]).flatMap(tr=>linhasDe(id,tr).lin.filter(x=>x.e&&x.e.ate>=HOJE).slice(0,1)).sort((a,b)=>a.e.de<b.e.de?-1:1).map(x=>({id,x}))[0]).filter(Boolean).sort((a,b)=>a.x.e.de<b.x.e.de?-1:a.x.e.de>b.x.e.de?1:0);
+ if(l.length<2)return '';
+ return `<section class="palco caminho"><h2>E se eu passar? E se não?</h2><p>O próximo resultado de cada vestibular seu, em ordem de data.</p><div class="flx"><div class="fila">${l.map(({id,x})=>{const i=dono[id],fim=x.m.reduce((a,m)=>m.ate>a?m.ate:a,''),falta=fim?l.filter(k=>k.id!==id&&k.x.e.de>fim).map(k=>dono[k.id].nome):[];
+  return pergunta(`${i.nome}: você passou?`,`${x.e.nome}, ${x.e.de===x.e.ate?dm(x.e.de):dm(x.e.de)+' a '+dm(x.e.ate)}`,`<button class="sai cartao" data-inst="${id}">${x.m.length?x.m.map(m=>`<b>${m.de===m.ate?dm(m.de):dm(m.de)+' a '+dm(m.ate)}</b>${m.nome}`).join(''):`<b>Matrícula</b>${i.sem?.matricula||'Data não divulgada'}`}${falta.length?`<em>Ainda não terá saído: ${falta.length>4?falta.length+' dos seus resultados':lista(falta)}.</em>`:''}</button>`,'cor',pele(i.logo))}).join('')}<div class="fimf">Se nenhum deu certo, ligue “Mostrar 2ª chamada em diante” e acompanhe as próximas.</div></div></div></section>`}
+// Ainda dá: só usa inscrições que estão abertas ou vão abrir.
+function verAindaDa(){
+ const l=EV.filter(e=>e.t==='inscricao'&&!e.extra&&e.ate>=HOJE&&e.f!=='enem').sort((a,b)=>a.ate<b.ate?-1:1),peloEnem=e=>/Enem/.test(e.nome)||dono[e.f].sem?.prova==='Usa o Enem',a=l.filter(peloEnem),p=l.filter(e=>!peloEnem(e));
+ if(!l.length)return '';
+ const c=x=>x.map(e=>`<button class="sai cartao" data-inst="${e.f}" style="${pele(dono[e.f].logo)}"><b>${e.de<=HOJE?'até '+dm(e.ate):dm(e.de)+' a '+dm(e.ate)}</b>${dono[e.f].nome}${e.nome==='Inscrição'?'':`: ${e.nome[0].toLowerCase()+e.nome.slice(1)}`}</button>`).join('');
+ return `<section class="palco caminho" style="margin:18px 0 0"><h2>Ainda dá para entrar em 2027?</h2><p>Responda na ordem. As datas são de inscrição.</p><div class="flx" style="--p:var(--forte);--tp:var(--noforte)"><div class="fila">${a.length?pergunta('Você fez o Enem?','',c(a),'cor'):''}${p.length?pergunta('Topa fazer mais uma prova?','',c(p)):''}${pergunta('Já fez algum vestibular deste ciclo?','','<button class="sai cartao" data-v="meus"><b>Espere as chamadas</b>Marque os que você fez em Meus vestibulares e veja quando sai cada resultado.</button>')}<div class="fimf">Fica para o próximo ciclo. As datas para entrar em 2028 ainda não saíram.</div></div></div></section>`}
+function escolher(id,rolar=true){est.fx=id;$('decisao').dataset.dec=id;$('decisao').innerHTML=verDecisao(id);ligar();$('flu').querySelectorAll('.chapa[data-fx]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===id));if(rolar)$('decisao').scrollIntoView({behavior:parado?'auto':'smooth',block:'start'})}
+// Alguns têm mais de um caminho (curso ou segunda edição): [nome, o que entra, o que fica de fora].
+const TRILHAS={fgv:[['Administração',/Adm\./],['Direito',/Direito/],['Economia',/Economia/],['Relações Internacionais',/RI\b/]],mackenzie:[['Vestibular 2.0',/2\.0/],['Vestibular',null,/2\.0/]],insper:[['Vestibular',null,/Enem/],['Enem, SAT ou IB',/Enem/]]};
+const NOME_CURSO=/Adm\.|Direito|Economia|RI\b/;
+function linhasDe(id,tr){
+ const cabe=e=>!tr||(tr[2]?!tr[2].test(e.nome):tr[1].test(e.nome)||id==='fgv'&&!NOME_CURSO.test(e.nome)),ev=EV.filter(e=>e.f===id&&cabe(e)).sort((a,b)=>a.de<b.de?-1:a.de>b.de?1:0);
+ // Liga cada resultado à matrícula da mesma chamada.
+ const num=e=>{const n=e.nome.match(/(\d+)ª chamada|\((\d+)ª\)/),w=/espera/.test(e.nome);return (w?'e':'')+(n?n[1]||n[2]:w?'':'1')};
+ const efet=ev.filter(e=>/^Efetivação/.test(e.nome)),lin=ev.filter(e=>e.t==='resultado'&&!/^Desempenho/.test(e.nome)).map(e=>({k:num(e),e,m:[]}));
+ ev.filter(e=>e.t==='matricula'&&!efet.includes(e)).forEach(m=>{const x=lin.find(x=>x.k===num(m));x?x.m.push(m):lin.push({k:num(m),m:[m]})});
+ lin.sort((a,b)=>(a.e||a.m[0]).de<(b.e||b.m[0]).de?-1:1);
+ return {ev,efet,lin}}
+const fimL=x=>[x.e,...x.m].filter(Boolean).reduce((a,e)=>e.ate>a?e.ate:a,'');
+// Um fluxograma de decisão. Com cab, traz o título e o logo; sem, entra na janela da faculdade.
+function verDecisao(id,q=0,cab=true){
+ const i=dono[id],ts=TRILHAS[id],{ev,efet,lin}=linhasDe(id,ts?.[q]);
+ const passos=ev.filter(e=>!e.extra&&(e.t==='inscricao'||e.t==='prova')).map(e=>({n:e.nome,d:periodo(e),ate:e.ate,de:e.de}));
+ if(i.sem?.prova&&id!=='enem'){const p=EV.filter(e=>e.f==='enem'&&e.t==='prova'&&!e.extra);passos.push({n:'Usa a nota do Enem',d:p.slice(0,2).map(e=>dm(e.de)).join(' e '),ate:p[1]?.de||p[0].de,de:p[0].de});passos.sort((a,b)=>a.de<b.de?-1:1)}
+ const ag=passos.find(p=>p.ate>=HOJE),na=ag?-1:lin.findIndex(x=>fimL(x)>=HOJE);
+ const perg=x=>{const w=x.k.startsWith('e'),n=x.k.replace('e','');return w?(n?`Saiu na ${n}ª chamada da lista de espera?`:'Saiu na lista de espera?'):x.e&&!/chamada/.test(x.e.nome)?(id==='enem'?'Saiu a nota do Enem':/^Habilitados/.test(x.e.nome)?'Está entre os habilitados?':'Você foi aprovado?'):`Seu nome saiu na ${n}ª chamada?`};
+ const nota=x=>['sisu','enemusp','fgv'].map(f=>{const e=EV.find(e=>e.f===f&&e.t==='inscricao'&&(f!=='fgv'||/Enem/.test(e.nome)));return e?`<div class="sai" style="${pele(dono[f].logo)}"><b>${periodo(e)}</b>Inscrição ${f==='sisu'?'no Sisu':f==='fgv'?'na FGV pelo Enem':'no Enem USP'}</div>`:''}).join('');
+ const fila=(x,j)=>`<div class="per ${fimL(x)<HOJE?'passou':j===na?'aqui':''}"><div class="perg">${perg(x)}<small>${x.e?periodo(x.e):'sem data de divulgação'}</small></div><div class="sim"></div><div>${id==='enem'?nota(x):x.m.length?x.m.map(m=>`<div class="sai"><b>${periodo(m)}</b>${m.nome.replace(/( da |, )\d+ª chamada$/,'').replace(/,? (da )?lista de espera \(\dª\)/,'')}${m.nota?(m.nome.endsWith('.')?' ':'. ')+m.nota:''}</div>`).join(''):`<div class="sai"><b>Matrícula</b>${i.sem?.matricula||'Data não divulgada'}</div>`}</div></div>`;
+ const c=na<0?(ag?0:Math.max(0,lin.length-3)):Math.max(0,na-1),antes=lin.slice(0,c),meio=lin.slice(c,c+4),depois=lin.slice(c+4),dobra=(l,off,n)=>l.length?`<details class="outras"><summary><span>${n(l.length)}</span></summary><div class="fila">${l.map((x,j)=>fila(x,off+j)).join('')}</div></details>`:'';
+ const fim=`<div class="fimf">${id==='enem'?'Sem a nota, não dá para usar essas entradas.':'Não há outra chamada com data. Acompanhe o site oficial.'}</div>`;
+ return `<div class="dq"><div class="quem">${cab?`<button class="marca" data-inst="${id}" style="${pele(i.logo)}" title="Todas as datas">${logo(i.logo,i.nome)}</button><h2>`:'<h3>'}${id==='enem'?'O que fazer com a nota':'E se eu passar? E se não?'}${cab?'</h2>':'</h3>'}</div>${ts?`<div class="seg" role="group" aria-label="Caminho">${ts.map((t,j)=>`<button data-tr="${j}" aria-pressed="${j===q}">${t[0]}</button>`).join('')}</div>`:''}</div>
+ <div class="flx" style="${pele(i.logo)}"><ol class="trem">${passos.map(p=>`<li class="${p===ag?'aqui':p.ate<HOJE?'passou':''}">${p.n}<b>${p.d}</b></li>`).join('')}</ol>${lin.length?'<div class="desce"></div>':''}
+ ${dobra(antes,0,n=>`Mostrar ${n>1?`as ${n} chamadas anteriores`:'a chamada anterior'}`)}<div class="fila">${meio.map((x,j)=>fila(x,c+j)).join('')}${depois.length?'':fim}</div>${dobra(depois,c+4,n=>`Mostrar mais ${n>1?n+' chamadas':'1 chamada'}`)}${depois.length?`<p class="nota">Depois da última, não há outra chamada com data. Acompanhe o site oficial.</p>`:''}
+ ${efet.length?`<p class="obs">Depois da pré-matrícula, ainda é preciso efetivar a matrícula: ${lista(efet.map(periodo))}.</p>`:''}</div>`}
+
+function verAno(){
+ const faixas=[['ciclo','Ciclo 2027'],['2026','2026'],['2027','2027']];let ms=[];
+ if(est.faixa==='ciclo')for(let x=MIN;x<=MAX;x=anda(x,1))ms.push(x);else ms=Array.from({length:12},(_,i)=>est.faixa+'-'+p2(i+1));
+ return `<div class="topo"><h2>${est.faixa==='ciclo'?'Ciclo de ingresso em 2027':'Ano de '+est.faixa}</h2><div class="seg" role="group" aria-label="Período">${faixas.map(([k,n])=>`<button data-faixa="${k}" aria-pressed="${k===est.faixa}">${n}</button>`).join('')}</div></div>
+ ${est.faixa==='2027'?'<p class="aviso">A partir de maio, aparecem aqui as datas do vestibular para entrar em 2028. Elas ainda não foram divulgadas.</p>':''}
+ <div class="ano">${ms.map(ym=>{const[a,m]=ym.split('-').map(Number),q=marcos.filter(k=>k.d.startsWith(ym)&&passa(k.e)).length;
+ return `<section class="mm"><h3><button data-mes="${ym}">${cap(MES[m-1])} ${a}<small>${q?q+(q>1?' datas':' data'):'sem datas'}</small></button></h3><div class="dias">${SEM.map(s=>`<span class="sem">${s[0]}</span>`).join('')}${vazios(ym,'<span></span>')}${celulas(ym,(d,n)=>{const l=doDia(d),h=d===HOJE?'eh':'';return l.length?`<button class="${h} ${l.length>1?'varios':''}" style="${pele(dono[l[0].e.f].logo)}" data-dia="${d}" aria-label="${n} de ${MES[m-1]}: ${l.map(x=>dono[x.e.f].nome+', '+x.r).join('; ')}" title="${l.map(x=>dono[x.e.f].nome+': '+x.r).join('\n')}">${n}${l.length>1?`<span class="fx">${l.slice(1,5).map(x=>`<i style="${pele(dono[x.e.f].logo)}"></i>`).join('')}</span>`:''}</button>`:`<span class="${h}">${n}</span>`})}</div></section>`}).join('')}</div>
+ <p>Cada dia leva a cor do vestibular. Quando há mais de uma data, as outras aparecem na faixa de baixo. Períodos aparecem no dia em que abrem e no dia em que fecham.</p>`}
+
+function verMes(){
+ const ym=est.mes,[a,m]=ym.split('-').map(Number),l=marcos.filter(k=>k.d.startsWith(ym)&&passa(k.e)).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+ return `<div class="topo"><h2>${cap(MES[m-1])} de ${a}</h2><div class="nav"><button data-anda="-1" aria-label="Mês anterior">‹</button><button class="hoje" data-mes="${HOJE.slice(0,7)}">Hoje</button><button data-anda="1" aria-label="Próximo mês">›</button></div></div>
+ <div class="mes"><div class="grade">${SEM.map(s=>`<div class="sem">${s}</div>`).join('')}${vazios(ym,'<div class="dia"></div>')}${celulas(ym,(d,n,w)=>{const x=doDia(d),c=`dia ${d===HOJE?'eh':''} ${w%6?'':'fds'}`,i=`<span class="n">${n}</span>`+x.slice(0,x.length>3?2:3).map(k=>`<span class="ev bilhete" style="${pele(dono[k.e.f].logo)}"><span class="frente">${logo(dono[k.e.f].logo,dono[k.e.f].nome)}<span>${k.r}</span></span><span class="canhoto">${ic(k.e.t)}</span></span>`).join('')+(x.length>3?`<span class="ainda">e mais ${x.length-2}</span>`:'');return x.length?`<button class="${c}" data-dia="${d}">${i}</button>`:`<div class="${c}">${i}</div>`})}</div>
+ <aside class="lista"><h3>Neste mês</h3>${l.length?l.map(k=>linha(k)).join(''):'<p>Nenhuma data com estes filtros.</p>'}</aside></div>`}
+
+function verFac(){
+ const cols=['isencao','inscricao','prova','resultado','matricula'],nomes={isencao:'Isenção ou desconto',inscricao:'Inscrição',prova:'Prova',resultado:'1ª chamada',matricula:'Matrícula'};
+ const cel=(i,t)=>{const l=EV.filter(e=>e.f===i.id&&e.t===t&&!e.extra);if(!l.length)return `<span class="foi">${i.sem?.[t]||'Não divulgada'}</span>`;
+ return l.map(e=>`<span class="${e.ate<HOJE?'foi':'vem'}">${periodo(e)}</span>${l.length>1||e.nome!==nomes[t]?`<small>${e.nome}</small>`:''}${e.de<=HOJE&&e.ate>=HOJE?'<span class="agora">aberto agora</span>':''}`).join('')};
+ return `<div class="topo"><h2>Faculdade por faculdade</h2></div><div class="scroll"><table><thead><tr><th>Faculdade</th>${cols.map(c=>`<th>${ic(c)}${nomes[c]}</th>`).join('')}</tr></thead><tbody>${INST.filter(i=>naBanca(i)&&(!est.so||est.meus.includes(i.id))&&(!est.insts.length||est.insts.includes(i.id))).map(i=>`<tr><td class="inst" style="${pele(i.logo)}"><button data-inst="${i.id}">${logo(i.logo,i.nome)}<small>${i.onde}</small></button></td>${cols.map(c=>`<td data-l="${c==='isencao'?'Isenção':nomes[c]}">${cel(i,c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p>Em negrito, o que ainda vem. Clique no logo para ver todas as datas, as outras chamadas e as fontes.</p>`}
+
+const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
+const minhaAgenda=()=>EV.filter(e=>meu(e)&&e.ate>=HOJE&&(est.extras||!e.extra)).map(e=>({e,d:e.de>=HOJE?e.de:e.ate})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:PESO.indexOf(a.e.t)-PESO.indexOf(b.e.t));
+// Dois avisos que mudam uma decisão: datas que batem e matrícula que fecha antes de sair outro resultado.
+const primeiro=(i,ts)=>EV.filter(e=>e.f===i&&ts.includes(e.t)&&!e.extra&&!/^Desempenho/.test(e.nome)).sort((a,b)=>a.de<b.de?-1:1)[0];
+function avisos(id,soProva){
+ const r=[],pend=minhaAgenda().map(x=>x.e).filter(e=>!est.feitos.includes(chave(e))),nome=e=>e.f==='minha'?`“${e.nome}”`:`${dono[e.f].nome} (${e.nome.toLowerCase()})`;
+ pend.filter(e=>e.f===id&&e.t==='prova').forEach(a=>pend.filter(b=>b.f!==id&&(b.t==='prova'||b.t==='minha')).forEach(b=>{const de=a.de>b.de?a.de:b.de,ate=a.ate<b.ate?a.ate:b.ate;if(de<=ate)r.push(`A prova cai no mesmo dia de ${nome(b)}: ${dm(de)}.`)}));
+ const k=passos(id).l[3],m=k.fim?null:k.e;
+ if(m&&!soProva){const f=est.meus.filter(i=>i!==id&&i!=='enem').map(i=>{const x=primeiro(i,['resultado']);return x&&x.de>m.ate?dono[i].nome:''}).filter(Boolean);if(f.length)r.push(`A matrícula fecha em ${dm(m.ate)}, antes de sair o resultado de ${lista(f)}.`)}
+ return r}
+const COL=[[['isencao','inscricao'],'Inscrição'],[['prova'],'Prova'],[['resultado'],'Resultado'],[['matricula'],'Matrícula']];
+// Em cada coluna fica a data que ainda interessa; se todas já passaram, a última.
+function passos(id){
+ const fim=e=>e.ate<HOJE||est.feitos.includes(chave(e));
+ const l=COL.map(([ts,n])=>{const x=EV.filter(e=>e.f===id&&ts.includes(e.t)&&(est.extras||!e.extra)).sort((a,b)=>a.ate<b.ate?-1:a.ate>b.ate?1:0),e=x.find(e=>!fim(e))||x.at(-1);return {ts,n,e,fim:e&&fim(e),d:e&&(e.de>=HOJE?e.de:e.ate)}});
+ const corre=p=>p.e.de<=HOJE;
+ const v=l.filter(p=>p.e&&!p.fim).sort((a,b)=>corre(b)-corre(a)||(a.d<b.d?-1:a.d>b.d?1:0))[0];
+ return {l,v}}
+function verMeus(){
+ const linhas=est.meus.map(id=>({id,...passos(id)})).sort((a,b)=>(a.v?.d||'9')<(b.v?.d||'9')?-1:(a.v?.d||'9')>(b.v?.d||'9')?1:0);
+ const passo=(p,v,i)=>{if(!p.e)return `<li><span class="no">${ic(p.ts.at(-1))}</span><span><b>${p.n}</b>${i.sem?.[p.ts.at(-1)]||'Não divulgada'}</span></li>`;
+  const e=p.e,feito=est.feitos.includes(chave(e)),aberto=e.de<=HOJE&&e.ate>HOJE,n=faltam(p.d);
+  return `<li class="${p.fim?'foi-se':p===v?'proximo':'vai'}"><span class="no">${ic(p.fim?'ok':e.t)}</span><span><b>${e.nome===p.n?p.n:e.nome}</b><time>${aberto&&!p.fim?'até '+dm(e.ate):e.ate===e.de?dm(e.de):dm(e.de)+' a '+dm(e.ate)}</time>${feito?'':p.fim?'já passou':`<span class="${p===v?'falta':''}">${n===0?'é hoje':n===1?'amanhã':(aberto?'fecha em ':'em ')+n+' dias'}</span>`}${e.ate>=HOJE&&['isencao','inscricao','matricula'].includes(e.t)&&(feito||e.de<=HOJE)?`<label class="fiz"><input type="checkbox" data-feito="${esc(chave(e))}" ${feito?'checked':''}> Já fiz</label>`:''}</span></li>`};
+ const minhas=est.minhas.filter(x=>x.d>=HOJE).sort((a,b)=>a.d<b.d?-1:1),tem=est.meus.length||minhas.length;
+ return `<div class="topo"><h2>Meus vestibulares</h2><div class="acoes">${est.meus.length?'<button id="no-mes">Ver no mês</button>':''}<button id="add">Incluir data minha</button>${baixar&&tem?'<button id="levar">Levar para o Google Agenda</button>':''}</div></div>
+ <details class="filtros escolha" id="escolha" ${!est.meus.length||est.escolhendo?'open':''}><summary><span>${est.meus.length?'Mudar os que vou prestar':'Marque os que você vai prestar'}</span><small>${est.meus.length?est.meus.length+(est.meus.length>1?' marcados':' marcado'):''}</small></summary><div class="linha ${est.meus.length?'tem':''}">${INST.map((i,n)=>`${i.grupo!==INST[n-1]?.grupo?`<p class="rot">${i.grupo}</p>`:''}<button class="marca" id="m-${i.id}" data-meu="${i.id}" style="${pele(i.logo)}" aria-pressed="${est.meus.includes(i.id)}">${logo(i.logo,i.nome)}</button>`).join('')}</div></details>
+ ${verMontante()}${verCaminho()}<div class="trilhas">${minhas.length?`<section class="trilha" style="${pele('minha')}"><div class="dono">${logo('minha','Minhas datas')}</div><div class="corpo"><ul class="minhas">${minhas.map(x=>`<li><b>${dm(x.d)}</b>${esc(x.n)}<br><button class="apaga" data-apaga="${x.id}">Apagar</button></li>`).join('')}</ul></div></section>`:''}
+ ${linhas.map(({id,l,v})=>{const i=dono[id],av=avisos(id,linhas.length>1);return `<section class="trilha" style="${pele(i.logo)}"><button class="dono" data-inst="${id}">${logo(i.logo,i.nome)}<small>Todas as datas</small></button><div class="corpo"><ol class="passos">${l.map(p=>passo(p,v,i)).join('')}</ol>${av.map(a=>`<p class="obs">${a}</p>`).join('')}</div></section>`}).join('')}</div>
+ ${est.meus.length?'<p class="nota">Quem tem a data mais próxima fica em cima. O círculo colorido é o próximo passo de cada um.</p>':'<p class="nota">Cada vestibular marcado vira uma linha, da inscrição à matrícula, com o próximo passo em destaque.</p>'}`}
+let baixar=null;
+function arquivo(){
+ const c=s=>s.replaceAll('-',''),dep=s=>{const x=data(s);x.setDate(x.getDate()+1);return iso(x.getFullYear(),x.getMonth(),x.getDate())},puro=h=>{const x=document.createElement('textarea');x.innerHTML=h;return x.value},t=s=>puro(s).replace(/[\\,;]/g,'\\$&').replace(/\r?\n/g,' ');
+ const dobra=s=>s.match(/.{1,35}/gu).join('\r\n '),selo=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ const evs=minhaAgenda().filter(x=>!est.feitos.includes(chave(x.e))).map(({e})=>{
+  // Período longo vira um lembrete só, no último dia.
+  const longo=data(e.ate)-data(e.de)>7*864e5,de=longo?e.ate:e.de,nome=e.f==='minha'?e.nome:`${dono[e.f].nome}: ${e.nome}${longo?' (último dia)':''}`;
+  return ['BEGIN:VEVENT','UID:'+[...new TextEncoder().encode(chave(e))].map(b=>b.toString(16).padStart(2,'0')).join('')+'@calendario-vestibulares','DTSTAMP:'+selo,'DTSTART;VALUE=DATE:'+c(de),'DTEND;VALUE=DATE:'+c(dep(e.ate)),'SUMMARY:'+t(nome),'DESCRIPTION:'+t(`${periodo(e)}. ${e.nota?e.nota+'. ':''}Confirme no site oficial.`),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+t(nome),'TRIGGER:-PT12H','END:VALARM','END:VEVENT']});
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Calendario dos vestibulares//PT','CALSCALE:GREGORIAN',...evs.flat(),'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n'}
+
+function desenhar(){
+ $('visoes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===est.v));
+ $('extras').checked=est.extras;$('so').checked=est.so;$('so-l').hidden=est.v==='meus'||!est.meus.length;$('filtros').hidden=['meus','comece'].includes(est.v);document.querySelector('.opcoes').hidden=est.v==='comece';
+ $('bancas').innerHTML='<p class="rot">Banca</p>'+Object.entries(BANCA).map(([k,n])=>`<button class="marca" id="b-${k}" data-banca="${k}" style="${pele(k)}" aria-pressed="${est.bancas.includes(k)}">${logo(k,n)}</button>`).join('');
+ $('tipos').innerHTML=Object.entries(TIPO).map(([k,n])=>`<button class="chip" id="t-${k}" data-tipo="${k}" aria-pressed="${est.tipos.includes(k)}">${ic(k)}${n}</button>`).join('');
+ $('insts').innerHTML=INST.filter(naBanca).map((i,n,l)=>`${i.grupo!==l[n-1]?.grupo?`<p class="rot">${i.grupo}</p>`:''}<button class="marca" id="i-${i.id}" data-fac="${i.id}" style="${pele(i.logo)}" aria-pressed="${est.insts.includes(i.id)}">${logo(i.logo,i.nome)}</button>`).join('')+(est.insts.length?'<button class="chip" data-limpa="1">Mostrar todas</button>':'');
+ $('bancas').classList.toggle('tem',!!est.bancas.length);$('insts').classList.toggle('tem',!!est.insts.length);
+ $('quais').textContent=est.insts.length?est.insts.map(i=>dono[i].nome).join(', '):est.bancas.length?'todas da banca':'todas';
+ $('tipos').hidden=['agora','fluxo','faculdades'].includes(est.v);
+ const aberta=m=>m.e.t==='inscricao'&&m.e.de<=HOJE&&m.d===m.e.ate;
+ const prox=marcos.filter(m=>m.d>=HOJE&&passa(m.e)&&!(est.v==='meus'&&est.feitos.includes(chave(m.e)))).sort((a,b)=>aberta(b)-aberta(a)||(a.d<b.d?-1:a.d>b.d?1:0)).slice(0,4);
+ $('proximas').innerHTML=prox.map(m=>{const n=faltam(m.d);return `<li><button class="bilhete" data-dia="${m.d}" style="${pele(dono[m.e.f].logo)}"><span class="frente"><b>${aberta(m)?'<small>até</small> ':''}${dm(m.d)}</b>${logo(dono[m.e.f].logo,dono[m.e.f].nome)}<span class="oque">${aberta(m)?(m.e.nome==='Inscrição'?'Inscrição aberta':m.e.nome):m.r}</span></span><span class="canhoto">${ic(m.e.t)}${n?n===1?'amanhã':'faltam '+n+' dias':'é hoje'}</span></button></li>`}).join('')||'<li class="vazio">Nenhuma data futura com estes filtros.</li>';
+ document.body.classList.toggle('v-limpa',['comece','agora','fluxo'].includes(est.v));
+ $('palco').innerHTML={comece:verComece,agora:verAgora,fluxo:verFluxo,ano:verAno,mes:verMes,faculdades:verFac,meus:verMeus}[est.v]();
+ if(est.v==='fluxo')fluir();else olho?.disconnect();ligar();
+}
+// Passagem suave entre telas; o mês clicado no ano cresce até virar a tela do mês.
+function passar(fn,origem){if(parado||!document.startViewTransition)return fn();if(origem)origem.style.viewTransitionName='mes';
+ const t=document.startViewTransition(()=>{fn();if(origem){const g=document.querySelector('.grade');if(g)g.style.viewTransitionName='mes'}});t.ready.catch(()=>{});t.finished.finally(()=>{const g=document.querySelector('.grade');if(g)g.style.viewTransitionName=''})}
+const ir=v=>{est.v=v;try{history.replaceState(null,'','#'+v)}catch{}};
+const troca=(l,x)=>l.includes(x)?l.filter(y=>y!==x):[...l,x];
+document.addEventListener('toggle',ev=>{if(ev.target.id==='taxas')est.taxas=ev.target.open},true);
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;const d=b.dataset,id=b.id;
+ if(d.dia)return abrirDia(d.dia);if(d.inst)return abrirInst(d.inst);if(id==='fechar')return $('caixa').close();
+ if(id==='ics'){baixar.save({filename:'meus-vestibulares.ics',data:arquivo()}).then(()=>$('ics-r').textContent='Arquivo salvo.',e=>$('ics-r').textContent=e?.code==='declined'?'Você cancelou. O arquivo não foi salvo.':'Não deu para salvar por aqui. Abra a página no navegador do computador e tente de novo.');return}
+ if(id==='incluir'){est.meus=[...new Set([...est.meus,...minhaLista().map(i=>i.id)])];est.escolhendo=false;ir('meus');salvar();passar(()=>{desenhar();scrollTo(0,0)});return}
+ if(d.tr){const c=b.closest('[data-dec]');c.innerHTML=verDecisao(c.dataset.dec,+d.tr,c.id==='decisao');ligar();c.querySelector(`[data-tr="${d.tr}"]`)?.focus({preventScroll:true});return}
+ if(id==='no-mes'){est.so=true;est.mes=(marcos.filter(m=>meu(m.e)&&m.d>=HOJE&&(est.extras||!m.e.extra)).map(m=>m.d).sort()[0]||HOJE).slice(0,7);ir('mes');salvar();desenhar();return}
+ if(id==='add')return abrir('Incluir data minha','<p>Simulado, viagem, entrega de documento. A data também aparece no ano e no mês.</p><form class="nova" id="nova"><label>O que é<input name="n" maxlength="60" required autocomplete="off"></label><label>Dia<input name="d" type="date" min="2026-01-01" max="2028-12-31" required></label><button class="botao">Incluir</button></form>');
+ if(id==='levar'){const n=minhaAgenda().filter(x=>!est.feitos.includes(chave(x.e))).length;return abrir('Levar para o Google Agenda',n?`<ol><li>Baixe o arquivo com as suas datas.</li><li>No computador, abra o Google Agenda, depois Configurações e Importar e exportar.</li><li>Escolha o arquivo e importe.</li></ol><p>Ele também abre no calendário do iPhone e no Outlook. É uma cópia: se uma data mudar aqui, baixe de novo.</p><button class="botao" id="ics">Baixar ${n} ${n>1?'datas':'data'}</button><p role="status" id="ics-r"></p>`:'<p>Você não tem datas futuras para levar.</p>')}
+ if(d.meu){est.meus=troca(est.meus,d.meu);if(!est.meus.length)est.so=false;est.escolhendo=true;salvar();desenhar();if($('caixa').open)abrirInst(d.meu);else $(id)?.focus({preventScroll:true});return}
+ if(d.apaga){est.minhas=est.minhas.filter(x=>x.id!==d.apaga);est.feitos=est.feitos.filter(x=>x!==d.apaga);montar();salvar();desenhar();return}
+ if(d.v)ir(d.v);else if(d.faixa)est.faixa=d.faixa;else if(d.mes){est.mes=d.mes;ir('mes')}else if(d.anda)est.mes=anda(est.mes,+d.anda);
+ else if(d.quiz){const[k,v]=d.quiz.split(':');est.quiz={...est.quiz,[k]:est.quiz[k]===v?undefined:v}}else if(d.mais)est.mais={...est.mais,[d.mais]:!est.mais?.[d.mais]};
+ else if(d.tipo)est.tipos=troca(est.tipos,d.tipo);else if(d.banca){est.bancas=troca(est.bancas,d.banca);est.insts=est.insts.filter(i=>naBanca(dono[i]))}else if(d.fac)est.insts=troca(est.insts,d.fac);else if(d.limpa)est.insts=[];else return;
+ salvar();
+ const depois=()=>{desenhar();
+ const alvo=id?$(id):d.anda?document.querySelector(`[data-anda="${d.anda}"]`):d.faixa?document.querySelector(`[data-faixa="${d.faixa}"]`):null;alvo?.focus({preventScroll:true});
+ if(d.mes)$('palco').scrollIntoView()};
+ if(d.v||d.mes||d.anda)passar(depois,d.mes?b.closest('.mm'):null);else depois();
+});
+$('caixa').addEventListener('click',e=>{if(e.target===$('caixa'))$('caixa').close()});
+$('so').addEventListener('change',e=>{est.so=e.target.checked;salvar();desenhar()});
+$('palco').addEventListener('change',e=>{const {insc,pago}=e.target.dataset||{};
+ if(insc){est.insc[insc]=e.target.checked;if(!e.target.checked)delete est.pago[insc];salvar();desenhar();$('in-'+insc)?.focus({preventScroll:true});return}
+ // Aqui só a soma muda: redesenhar a lista toda engoliria o clique que tirou o foco do campo.
+ if(pago){const v=e.target.valueAsNumber;if(v>=0)est.pago[pago]=Math.round(v*100)/100;else{delete est.pago[pago];e.target.value=TAXA[pago][0]}salvar();$('totais').innerHTML=totais();return}
+ const k=e.target.dataset?.feito;if(!k)return;est.feitos=troca(est.feitos,k);salvar();desenhar();[...document.querySelectorAll('[data-feito]')].find(x=>x.dataset.feito===k)?.focus({preventScroll:true})});
+$('palco').addEventListener('toggle',e=>{if(e.target.id==='escolha')est.escolhendo=e.target.open},true);
+document.addEventListener('submit',e=>{if(e.target.id!=='nova')return;e.preventDefault();const f=new FormData(e.target),n=f.get('n').trim(),d=f.get('d');if(!n||!d)return;est.minhas.push({id:'m'+Date.now(),n,d});montar();salvar();desenhar();$('caixa').close()});
+$('extras').addEventListener('change',e=>{est.extras=e.target.checked;salvar();desenhar()});
+const rota=()=>{const h=location.hash.slice(1);if(['comece','agora','fluxo','ano','mes','faculdades','meus'].includes(h))est.v=h;desenhar()};
+$('facs').open=!!est.insts.length;
+addEventListener('hashchange',rota);rota();
+addEventListener('resize',()=>{const f=$('flu');if(f&&+f.dataset.w!==innerWidth)fluir()});
+window.claude?.use?.('downloads').then(x=>{baixar=x;if(x&&est.v==='meus')desenhar()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
