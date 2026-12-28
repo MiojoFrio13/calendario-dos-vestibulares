@@ -7,12 +7,13 @@
 <meta name="claude:search" content="Calendário dos vestibulares paulistas, com foco em Medicina, e do Enem, ciclo de ingresso em 2027. Mostra isenção de taxa, inscrição, provas, resultado da primeira chamada e matrícula, numa aba Comece aqui para quem nunca prestou vestibular (como funciona, jeitos de entrar, lista sob medida, o que fazer em cada mês e glossário), numa tela Agora com inscrições, provas, resultados e matrículas que vêm a seguir, num fluxo da banca à matrícula com o fluxograma de decisão de cada vestibular, no ano inteiro, mês a mês ou por faculdade. Mostra o logo de cada vestibular. Em “Meus vestibulares”, a pessoa marca o que vai prestar, vê uma linha para cada um, da inscrição à matrícula, com o próximo passo em destaque, inclui datas suas e baixa um arquivo para o Google Agenda. A pessoa filtra por banca (Enem, Fuvest, Vunesp, Unicamp), por faculdade e por tipo de data e vê o que vem a seguir. Cada evento é um cartão com a cor e o logo do vestibular, e um canhoto com o símbolo do tipo de data.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400..800&display=swap">
 <style>
-/* A página fica neutra: quem traz cor são os vestibulares (logos.js). O dourado marca só o dia de hoje. */
+/* O fundo fica neutro. Há duas cores com sentido: a do vestibular (logos.js) e a da etapa (--e, logo abaixo). O dourado marca só o dia de hoje. */
 :root{color-scheme:light dark;
---bg:light-dark(#eceeef,#101214);--card:light-dark(#fff,#1b1f23);--ink:light-dark(#1d2227,#f0f2f3);--mute:light-dark(#535b63,#b3bac1);
---line:light-dark(#d3d7da,#363c42);--soft:light-dark(#f5f6f7,#252a2f);--link:light-dark(#1f5f9e,#9cc7f3);--forte:light-dark(#1d2227,#f0f2f3);--noforte:light-dark(#fff,#15181b);--hoje:#e0a030;
+--bg:light-dark(#e1e5e9,#0a0c0e);--card:light-dark(#fff,#1d2227);--ink:light-dark(#14181c,#f7f8f9);--mute:light-dark(#4a525a,#c2c9d0);
+--line:light-dark(#bfc6cc,#4b545d);--soft:light-dark(#eef1f4,#2d343b);--link:light-dark(#1f5f9e,#9cc7f3);--forte:light-dark(#1d2227,#f0f2f3);--noforte:light-dark(#fff,#15181b);--hoje:#e0a030;
 --borda:light-dark(#0000002e,#ffffff38)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.e-isencao{--e:light-dark(#b0246b,#ff8fc0)}.e-inscricao{--e:light-dark(#1b5fc4,#7db4ff)}.e-prova{--e:light-dark(#a53a0a,#ff9d66)}.e-resultado{--e:light-dark(#6d3cc4,#c3a0ff)}.e-matricula{--e:light-dark(#14753a,#5fd68c)}.e-lista,.e-minha{--e:var(--mute)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
@@ -36,12 +37,13 @@ header p{margin:10px 0 0;color:var(--mute);max-width:44ch}
 .barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0 12px}
 .seg{display:inline-flex;gap:3px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .seg button{border:0;background:none;border-radius:8px;min-height:44px;padding:0 16px;font-weight:700;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--forte);color:var(--noforte)}
+.seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:var(--forte);color:var(--noforte)}
 .filtros{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:12px}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{min-height:44px;border:1.5px solid var(--line);background:none;border-radius:99px;padding:0 14px;font-size:15px;font-weight:650;display:inline-flex;align-items:center;gap:8px}
 .chip:hover{border-color:var(--link)}
 .chip[aria-pressed=true]{background:var(--forte);border-color:var(--forte);color:var(--noforte)}
+.chip .ic,.tag .ic,th .ic{color:var(--e)}.tag{color:var(--mute)}.chip[data-tipo]:has(.ic)[aria-pressed=true] .ic{color:inherit}
 .mais{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:15px;cursor:pointer}
 .mais input{width:20px;height:20px;accent-color:#1d4f86}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -128,7 +130,7 @@ td small{display:block;color:var(--mute);font-size:13px}.foi{color:var(--mute)}.
 .passos li:not(:last-child)::before{content:"";position:absolute;left:34px;right:0;top:16px;height:2px;background:var(--line)}
 .passos li.foi-se:not(:last-child)::before{background:var(--mute)}
 .no{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--card);margin-bottom:8px}
-.foi-se .no{border-color:var(--mute);background:var(--mute);color:var(--card)}.proximo .no{background:var(--p);color:var(--tp);border-color:var(--p);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--borda)}
+.vai .no .ic{color:var(--e)}.vai .no{border-color:var(--mute)}.foi-se .no{border-color:var(--mute);background:var(--mute);color:var(--card)}.proximo .no{background:var(--p);color:var(--tp);border-color:var(--p);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--borda)}
 .passos b{display:block;font-size:14px;font-weight:650}.passos time{display:block;font:750 18px/1.25 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .vai,.proximo{color:var(--ink)!important}.passos .falta{display:block;font-weight:700}
 .fiz{display:flex;width:fit-content;align-items:center;gap:7px;min-height:36px;font-weight:650;cursor:pointer;color:var(--ink)}.fiz input{width:20px;height:20px;margin:0;accent-color:#1d4f86}
@@ -150,26 +152,26 @@ td small{display:block;color:var(--mute);font-size:13px}.foi{color:var(--mute)}.
 .guia{display:grid;gap:16px}.guia h2{font-size:26px}.guia .palco>h2{font-size:26px}.guia .palco>p{margin:6px 0 0;color:var(--mute);max-width:75ch}
 .abre h2{font-size:34px}
 .anda{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px}
-.anda li{position:relative;background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.anda li{position:relative;background:color-mix(in srgb,var(--e) 15%,var(--card));border:1.5px solid var(--e);border-radius:14px;padding:14px;font-size:15px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
 .anda li:not(:last-child)::before{content:"";position:absolute;left:calc(100% + 1.5px);top:34px;width:22px;border-top:2.5px solid var(--mute)}.anda li:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 17px);top:28px;border:7px solid transparent;border-left-color:var(--mute);border-right:0}
-.anda b{font:750 19px/1.2 "Bricolage Grotesque",system-ui,sans-serif;display:flex;align-items:center;gap:8px;min-height:40px}.anda .no{margin:0;flex:none;width:40px;height:40px;background:var(--forte);color:var(--noforte);border-color:var(--forte)}
-.anda small{margin-top:auto;padding-top:8px;font-size:14px;color:var(--mute)}
-.portas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.porta{border:1.5px solid var(--line);border-radius:14px;padding:16px;line-height:1.5}.porta h3{font-size:20px;margin-bottom:6px}.porta p{margin:0 0 12px}
+.anda b{font:750 19px/1.2 "Bricolage Grotesque",system-ui,sans-serif;display:flex;align-items:center;gap:8px;min-height:40px}.anda .no{margin:0;flex:none;width:40px;height:40px;background:var(--e);color:light-dark(#fff,#0f1215);border-color:var(--e)}.anda .no .ic{width:21px;height:21px;stroke-width:2.4}
+.anda small{margin-top:auto;padding-top:8px;font-size:14px;font-weight:650;color:var(--e)}
+.portas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.porta{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:16px;line-height:1.5}.porta h3{font-size:20px;margin-bottom:6px}.porta p{margin:0 0 12px}
 .selos{display:flex;flex-wrap:wrap;gap:7px}.selos .selo{height:34px;padding:0 9px;font-size:13px}.selos .selo,.selos .selo img{flex:none}.selos .selo .jun{max-width:none}.selos .selo img{height:22px;width:auto;max-height:24px;max-width:84px}.selos .selo .jun:has(.sigla) img{max-width:34px;max-height:24px}
 .perguntas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:16px 0}.perguntas p{font-weight:700;margin:0 0 8px}.perguntas .linha{gap:8px}
-.taxas{margin:16px 0 8px;border:1px solid var(--line);border-radius:12px;padding:0 16px;max-width:620px}.taxas summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:12px 0;cursor:pointer}.taxas summary{justify-content:flex-start;list-style:none}.taxas summary::before{display:none!important}.taxas summary::-webkit-details-marker{display:none}.taxas summary b{font-size:22px}.taxas summary::after{content:'Ver cada uma';margin-left:auto;color:var(--link);font-weight:700}.taxas[open] summary::after{content:'Fechar'}.taxas ul{list-style:none;margin:0;padding:0 0 8px}.taxas li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.taxas li b{white-space:nowrap}.taxas small{display:block;color:var(--mute)}.taxas~.nota{margin:4px 0}
+.taxas{background:var(--soft);margin:16px 0 8px;border:1px solid var(--line);border-radius:12px;padding:0 16px;max-width:620px}.taxas summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:12px 0;cursor:pointer}.taxas summary{justify-content:flex-start;list-style:none}.taxas summary::before{display:none!important}.taxas summary::-webkit-details-marker{display:none}.taxas summary b{font-size:22px}.taxas summary::after{content:'Ver cada uma';margin-left:auto;color:var(--link);font-weight:700}.taxas[open] summary::after{content:'Fechar'}.taxas ul{list-style:none;margin:0;padding:0 0 8px}.taxas li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line)}.taxas li b{white-space:nowrap}.taxas small{display:block;color:var(--mute)}.taxas~.nota{margin:4px 0}
 .montante{background:var(--card,var(--papel));border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}.montante h3{font-size:20px;margin:0}.montante>.nota{margin:4px 0 14px}.tot{display:flex;flex-wrap:wrap;gap:12px 36px}.tot p{margin:0;color:var(--mute)}.tot b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}.medida{height:8px;border-radius:4px;background:var(--line);margin:14px 0 8px;overflow:hidden}.medida i{display:block;height:100%;background:var(--forte)}
 .montante ul{list-style:none;margin:0;padding:0;columns:2;column-gap:36px}.montante li{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:4px 0;border-bottom:1px solid var(--line);break-inside:avoid}.montante label{display:flex;align-items:center;gap:10px;flex:1;min-height:40px;cursor:pointer}.montante label input{width:20px;height:20px;margin:0;flex:none;accent-color:#1d4f86}.montante small{display:block;color:var(--mute)}.montante li>b,.paguei{white-space:nowrap;font-weight:700}.montante li:not(.inscrita)>b{color:var(--mute)}.paguei input{width:92px;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:right}@media(max-width:760px){.montante ul{columns:1}}
-.certo{display:inline-block;width:fit-content;border:1px dashed currentColor;border-radius:6px;padding:1px 7px;margin:3px 0;font-size:12.5px;font-weight:650;line-height:1.4;color:var(--ink)}.perg .certo{display:block;color:inherit;margin:3px auto 0}.item .certo{margin-left:8px}.sai .certo{margin-right:7px}@media(max-width:640px){dialog .flx .sai b{font-size:15px}}
+.certo{display:inline-block;width:fit-content;border:1px dashed currentColor;border-radius:6px;padding:1px 7px;margin:3px 0;font-size:12.5px;font-weight:650;line-height:1.4;color:var(--ink)}.perg .certo{display:block;color:inherit;margin:3px auto 0}.item .certo{margin-left:8px}td .certo{display:block}.sai .certo{margin-right:7px}@media(max-width:640px){dialog .flx .sai b{font-size:15px}}
 .sua{border-top:1px solid var(--line);padding-top:16px}.sua h3{font-size:20px;margin-bottom:10px}.sua .linha{gap:10px}.sua .acoes{margin-top:16px}.acoes .botao{background:var(--forte);color:var(--noforte);border-color:var(--forte)}
-.plano{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.plano li{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4}.plano li.este{border-color:var(--hoje);box-shadow:0 0 0 1px var(--hoje)}
-.plano h3{font-size:19px;margin-bottom:6px}.plano h3 small{font:600 14px "Public Sans",system-ui;color:var(--mute);letter-spacing:0}.plano p{margin:0;padding:6px 0 0 26px;position:relative}.plano p .ic{position:absolute;left:0;top:8px}
+.plano{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.plano li{background:var(--soft);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4}.plano li.este{border-color:var(--hoje);box-shadow:0 0 0 1px var(--hoje)}
+.plano h3{font-size:19px;margin-bottom:6px}.plano h3 small{font:600 14px "Public Sans",system-ui;color:var(--mute);letter-spacing:0}.plano p{margin:0;padding:6px 0 0 26px;position:relative}.plano p .ic{position:absolute;left:0;top:8px;color:var(--e)}.plano p:has(.ic) b{color:var(--ink)}
 .antes{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px}.antes li{padding-left:14px;border-left:4px solid var(--hoje);line-height:1.5}
 .dicio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:10px 0 0}.dicio div{border-top:1px solid var(--line);padding:12px 0}.dicio dt{font-weight:750}.dicio dd{margin:2px 0 0;line-height:1.5}
 /* agora: quatro perguntas, uma coluna para cada */
 .agr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
-.colu{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 14px 8px}
-.colu h3{font-size:20px;display:flex;align-items:center;gap:8px;margin:0 2px}.colu h3 .ic{width:20px;height:20px}
+.colu{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--e);border-radius:14px;padding:16px 14px 8px}
+.colu h3{font-size:20px;display:flex;align-items:center;gap:8px;margin:0 2px}.colu h3 .ic{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--e);color:light-dark(#fff,#0f1215)}
 .colu ul{list-style:none;margin:10px 0 0;padding:0}.colu li+li{border-top:1px solid var(--line)}
 .lin{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:10px 2px;border-radius:8px}.lin:hover b{text-decoration:underline}
 .selo{display:flex;align-items:center;justify-content:center;height:48px;border-radius:8px;padding:0 8px;background:var(--f);color:var(--t);box-shadow:0 0 0 1px var(--borda);font-size:12.500px;font-weight:750;line-height:1.1}
@@ -290,10 +292,10 @@ td:not(:first-child)::before{content:attr(data-l);position:absolute;left:14px;co
 const $=i=>document.getElementById(i),TIPO=window.TIPOS,INST=window.INSTITUICOES,BANCA=window.BANCAS,MARCA=window.MARCAS;
 const claro=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722>.18};
 // --p pinta o próximo passo: é o destaque, ou o fundo quando o destaque é branco.
-const pele=k=>{const m=MARCA[k],p=m.destaque==='#ffffff'?m.fundo:m.destaque;return `--p:${p};--tp:${claro(p)?'#111':'#fff'};--f:${m.fundo};--t:${m.tinta};--d:${m.destaque};--c:${m.cor};--td:${claro(m.destaque)?'#111':'#fff'}`};
+const pele=k=>{const m=MARCA[k],p=m.destaque==='#ffffff'?m.fundo:m.destaque;return `--p:${p};--tp:${claro(p)?'#000':'#fff'};--f:${m.fundo};--t:${m.tinta};--d:${m.destaque};--c:${m.cor};--td:${claro(m.destaque)?'#000':'#fff'}`};
 // Logo direto sobre a cor do vestibular; o nome só entra quando o logo não o traz escrito.
 const logo=(k,nome)=>`<span class="jun"><img src="${MARCA[k].src}" alt="${MARCA[k].diz?nome:''}">${MARCA[k].diz?'':`<span class="sigla">${nome}</span>`}</span>`;
-const ic=t=>`<svg class="ic" aria-hidden="true"><use href="#s-${t}"/></svg>`;
+const ic=t=>`<svg class="ic e-${t}" aria-hidden="true"><use href="#s-${t}"/></svg>`;
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],SEM=['dom','seg','ter','qua','qui','sex','sáb'];
 const p2=n=>String(n).padStart(2,'0'),iso=(a,m,d)=>`${a}-${p2(m+1)}-${p2(d)}`;
 const agora=new Date(),HOJE=iso(agora.getFullYear(),agora.getMonth(),agora.getDate());
@@ -370,7 +372,7 @@ function verComece(){
  const FAZ=[['isencao','Pedir isenção',e=>!/^Resultado/.test(e.nome)],['inscricao','Fazer inscrição',()=>1],['prova','Prova',()=>1],['resultado','Ver o resultado',()=>1],['matricula','Matrícula',()=>1]];
  return `<div class="guia">
  <section class="palco abre"><h2>Nunca prestou vestibular? Comece por aqui.</h2><p>Vestibular é a prova que escolhe quem entra na faculdade. Cada faculdade tem a sua, com datas próprias, mas todas seguem o mesmo caminho:</p>
- <ol class="anda">${P.map(([t,n,x])=>`<li><b><span class="no">${ic(t)}</span>${n}</b><span>${x}</span><small>${ms([t])}</small></li>`).join('')}</ol></section>
+ <ol class="anda">${P.map(([t,n,x])=>`<li class="e-${t}"><b><span class="no">${ic(t)}</span>${n}</b><span>${x}</span><small>${ms([t])}</small></li>`).join('')}</ol></section>
  <section class="palco"><h2>Há três jeitos de entrar</h2><p>Dá para tentar mais de um ao mesmo tempo, e é o que muita gente faz.</p>
  <div class="portas"><div class="porta"><h3>Vestibular da faculdade</h3><p>Você se inscreve em cada um e faz a prova de cada um. Exemplos:</p>${selos(['usp','unicamp','unesp','einstein'])}</div><div class="porta"><h3>Nota do Enem</h3><p>Uma prova só, em novembro, usada para concorrer em várias faculdades. Depois do Enem, você ainda se inscreve em cada uma destas:</p>${selos(['sisu','enemusp','enemunicamp'])}</div><div class="porta"><h3>Provão Paulista</h3><p>Só para quem está no ensino médio público. É de graça, e a rede estadual já entra inscrita. As notas dos três anos somam. Dá vagas na Univesp e em:</p>${selos(['usp','unicamp','unesp','fatec'])}</div></div></section>
  <section class="palco" id="lista-minha"><h2>Monte a sua lista</h2><p>Responda o que souber. A lista muda na hora.</p>
@@ -389,7 +391,7 @@ function verAgora(){
  const cs=[['Inscrições','inscricao',['isencao','inscricao'],'Nenhuma inscrição aberta ou por abrir.'],['Provas','prova',['prova'],'Nenhuma prova daqui para a frente.'],['Resultados','resultado',['resultado'],'Nenhum resultado por sair.'],['Matrículas','matricula',['matricula'],'Nenhuma matrícula daqui para a frente.']];
  return `<h2 class="so-leitor">Agora</h2><div class="agr">${cs.map(([n,ico,ts,vazio])=>{
   const l=EV.filter(e=>ts.includes(e.t)&&e.ate>=HOJE&&passa(e)).map(e=>({e,ja:e.de<=HOJE&&e.ate>e.de,d:e.de<=HOJE?e.ate:e.de})).sort((a,b)=>b.ja-a.ja||(a.d<b.d?-1:a.d>b.d?1:0)),tudo=est.mais?.[ico],x=tudo?l:l.slice(0,6);
-  return `<section class="colu"><h3>${ic(ico)}${n}</h3>${l.length?`<ul>${x.map(({e,ja,d})=>{const i=dono[e.f],q=faltam(d),comum=['Inscrição','Matrícula','Prova única','Prova'].includes(e.nome);
+  return `<section class="colu e-${ico}"><h3>${ic(ico)}${n}</h3>${l.length?`<ul>${x.map(({e,ja,d})=>{const i=dono[e.f],q=faltam(d),comum=['Inscrição','Matrícula','Prova única','Prova'].includes(e.nome);
    return `<li><button class="lin" data-inst="${e.f}"><span class="selo" style="${pele(i.logo)}">${logo(i.logo,i.nome)}</span><span><b>${ja?'até '+dm(d):e.ate===e.de?dm(e.de):dm(e.de)+' a '+dm(e.ate)}</b>${comum?'':`<small>${e.nome}</small>`}<small class="dd">${q===0?(ja?'último dia':'hoje'):q===1?(ja?'fecha amanhã':'amanhã'):(ja?'fecha em ':'em ')+q+' dias'}</small>${selo(e)}</span></button></li>`}).join('')}</ul>${l.length>6?`<button class="vermais" id="v-${ico}" data-mais="${ico}">${tudo?'Mostrar menos':`Ver mais ${l.length-6}`}</button>`:''}`:`<p class="nota">${vazio}</p>`}</section>`}).join('')}</div>${verAindaDa()}`}
 
 // Fluxo: cada vestibular é uma faixa que passa por quem aplica, inscrição, prova, 1ª chamada e matrícula.
