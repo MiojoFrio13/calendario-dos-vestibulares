@@ -15,6 +15,8 @@ Site que reúne, num lugar só, as datas de 26 vestibulares e processos seletivo
 - **Fluxo:** seguir o caminho da prova até a matrícula, com perguntas de sim ou não.
 - **Meus vestibulares:** marcar os que você vai prestar, somar as taxas, ver choques de datas e baixar um arquivo para o Google Agenda.
 
+Cada etapa tem a mesma cor no site inteiro: isenção em rosa, inscrição em azul, prova em laranja, chamada em roxo e matrícula em verde. Os logos ficam nas cores de cada instituição.
+
 As marcações ficam salvas só no navegador de quem usa.
 
 ## Como usar no computador
